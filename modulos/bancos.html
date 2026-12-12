@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancos NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de bancos de un sistema de ventas: lista de cuentas con saldo total, detalle de cuenta con transacciones, formularios para agregar y retirar dinero, transferir entre cuentas y conciliar. Cada campo muestra la columna de la base de datos PostgreSQL a la que corresponde. Parecido a un panel de tesorería o banca simple.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de bancos · revisión del modelo</span></header>
+<main>
+<h1>Bancos</h1>
+<p class="sub">Datos de ejemplo. En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+<nav role="tablist">
+  <button role="tab" id="t-cuentas" aria-selected="true">Cuentas</button>
+  <button role="tab" id="t-catalogos" aria-selected="false">Catálogos</button>
+</nav>
+
+<section id="v-cuentas">
+  <div class="top">
+    <div class="card pad"><div class="note" style="margin:0">Total en soles</div><div class="big" id="total"></div><div class="note">Suma de <span class="cd">cuenta_financiera.saldo</span></div></div>
+    <div class="card pad"><h3>Saldo por cuenta</h3><div class="bars" id="sbars"></div></div>
+  </div>
+  <div class="bar"><input id="q" placeholder="Buscar cuenta" aria-label="Buscar cuenta"><select id="ft" aria-label="Tipo de cuenta"></select><button class="btn p" id="nueva">Nueva cuenta</button></div>
+  <div class="card"><table class="stack"><thead><tr>
+    <th>Nombre de la cuenta<small>nombre</small></th><th>Tipo<small>id_tipo_cuenta</small></th><th>Número<small>numero_cuenta</small></th><th>Billetera<small>billetera_digital</small></th><th class="n">Saldo<small>saldo</small></th>
+  </tr></thead><tbody id="tc"></tbody></table></div>
+  <p class="note">FALTANTES y SOBRANTES DE DINERO pasan del tipo Banco al tipo nuevo AJUSTE (4). El formulario anterior solo ofrecía Banco, Tarjeta de crédito y Efectivo.</p>
+</section>
+
+
+
+<section id="v-catalogos" hidden>
+  <div class="cols">
+    <div class="card"><div class="pad"><h3>Tipo de cuenta <span class="cd">tipo_cuenta</span></h3></div><table><thead><tr><th>id_tipo_cuenta</th><th>nombre</th><th>es_deuda</th></tr></thead><tbody id="ttc"></tbody></table></div>
+    <div class="card"><div class="pad"><h3>Forma de pago <span class="cd">metodo_pago</span></h3></div><table><thead><tr><th>id_metodo_pago</th><th>nombre</th><th>id_tipo_cuenta</th></tr></thead><tbody id="tmp"></tbody></table></div>
+  </div>
+  <div class="card pad" style="margin-top:16px"><h3>Conceptos <span class="cd">concepto</span> (árbol por <span class="cd">id_concepto_padre</span>)</h3><div class="cols" id="tree"></div></div>
+</section>
+</main>
+
+<dialog id="v-detalle" class="pop lg" aria-labelledby="dct"><div class="pop-h"><h2 id="dct">Detalle de cuenta</h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <div class="bar" style="margin-top:0"><select id="selc" aria-label="Cuenta" style="flex:1 1 220px"></select>
+    <button class="btn" id="b-in">Agregar dinero</button><button class="btn" id="b-out">Retirar dinero</button><button class="btn" id="b-tr">Transferencia</button><button class="btn" id="b-co">Conciliar</button><button class="btn" id="b-ed">Editar cuenta</button></div>
+  <div class="top">
+    <div class="card pad"><div class="note" style="margin:0">Balance de cuenta</div><div class="big" id="bal"></div><div id="binfo" class="note"></div></div>
+    <div class="card pad"><h3>Por concepto</h3><div class="bars" id="cbars"></div></div>
+  </div>
+  <div class="bar"><select id="ftm" aria-label="Tipo de movimiento"><option value="">Todos</option><option value="1">Ingresos</option><option value="0">Egresos</option></select><input id="qm" placeholder="Buscar por glosa, recibo o beneficiario" aria-label="Buscar movimiento"></div>
+  <div class="card scroll"><table class="stack"><thead><tr>
+    <th>Fecha<small>fecha</small></th><th>Cliente / beneficiario<small>id_cliente / id_proveedor</small></th><th>Recibo<small>numero_recibo</small></th><th>Concepto<small>id_concepto</small></th><th>Forma de pago<small>id_metodo_pago</small></th><th>Conciliado<small>id_conciliacion</small></th><th class="n">Monto<small>es_ingreso · monto</small></th>
+  </tr></thead><tbody id="tm"></tbody></table></div>
+  <p class="note">Tabla <span class="cd">movimiento_financiero</span>. Lista como la vista <span class="cd">v_transaccion_cuenta</span>.</p>
+  <h3 style="margin-top:24px">Conciliaciones de la cuenta</h3>
+  <div class="card scroll"><table class="stack"><thead><tr>
+    <th>Fecha<small>fecha</small></th><th class="n">Gastos bancarios<small>gastos_bancarios</small></th><th class="n">Impuestos<small>impuestos_bancarios</small></th><th class="n">Entradas<small>entradas_bancarias</small></th><th class="n">Saldo inicial<small>saldo_inicial</small></th><th class="n">Saldo final<small>saldo_final</small></th>
+  </tr></thead><tbody id="tco"></tbody></table></div>
+</div>
+  <div class="pop-f"><button type="button" class="btn" data-close>Cerrar</button></div></dialog>
+<dialog id="dlg" class="pop"><form id="frm" novalidate><div class="pop-h"><h2 id="dt"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b" id="dbody"></div><div class="pop-f"><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn p" id="ok">Guardar</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fm=n=>'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const tipos=[{id:1,n:'BANCO',d:false},{id:2,n:'TARJETA DE CRÉDITO',d:true},{id:3,n:'EFECTIVO',d:false},{id:4,n:'AJUSTE',d:false}];
+const metodos=[{id:1,n:'EFECTIVO',t:3},{id:2,n:'VISA',t:2},{id:3,n:'CHEQUE',t:null},{id:4,n:'DEPÓSITO A CUENTA',t:1},{id:5,n:'YAPE',t:1},{id:6,n:'PLIN',t:1}];
+const tcon={1:'INGRESO',2:'EGRESO',3:'PASIVO',4:'PATRIMONIO',5:'ACTIVO'};
+const conceptos=[[1,'Ventas',1,null],[2,'Ingresos no operacionales',1,null],[3,'Otros ingresos',1,2],[4,'Ingresos por interés',1,2],[5,'Devoluciones en ventas',1,null],[6,'Ingreso sin identificar',1,null],
+[8,'Alquiler de equipos y licencias',2,null],[9,'Comisiones y honorarios',2,null],[10,'Transporte y mensajería',2,null],[11,'Legales',2,null],[12,'Nómina',2,null],[13,'ESSALUD',2,12],[14,'Gratificaciones',2,12],[15,'EPPS',2,12],[16,'Dotación',2,12],[17,'Publicidad',2,null],[18,'Seguros y seguridad',2,null],[19,'Servicios bancarios',2,null],[20,'Suscripciones y afiliaciones',2,null],[21,'Mantenimiento e instalaciones',2,null],[22,'Viajes y viáticos',2,null],[23,'Costo de la mercancía vendida',2,null],[24,'Flete y envíos',2,23],[25,'Mano de obra',2,23],[26,'Materias primas',2,23],[27,'Ajustes al inventario',2,23],[28,'Gastos bancarios',2,null],[29,'Cuentas incobrables',2,null],[30,'Otros impuestos',2,null],[31,'Gastos administrativos',2,null],[32,'Arrendamiento',2,31],[33,'Internet y telecomunicaciones',2,31],[34,'Aseo y cafetería',2,31],[35,'Papelería',2,31],[36,'Servicios públicos',2,31],[37,'Costo servicios vendidos',2,null],[38,'Egresos no operacionales',2,null],[39,'Diferencia en cambio',2,38],[40,'Descuento financiero',2,38],[41,'Ajustes por aproximaciones en cálculos',2,38],[74,'Varios',2,null],
+[42,'Cuentas por pagar - proveedores',3,null],[43,'Obligaciones financieras y préstamos a terceros',3,null],[44,'Retenciones por pagar',3,null],[45,'Detracción por pagar',3,44],[46,'Otro tipo de retención por pagar',3,44],[47,'Impuestos por pagar',3,null],[48,'IGV por pagar',3,47],[49,'Otro tipo de impuesto por pagar',3,47],[50,'Cuentas por pagar - tarjetas de crédito',3,null],[51,'Cuentas por pagar - devoluciones',3,null],[52,'Avances y anticipos recibidos',3,null],
+[53,'Capital accionistas',4,null],[54,'Utilidades',4,null],[55,'Ajustes iniciales - Bancos',4,null],[56,'Ajustes iniciales - Inventario',4,null],
+[57,'Inversiones',5,null],[58,'Préstamos a terceros',5,null],[59,'Activos fijos',5,null],[60,'Retenciones a favor',5,null],[61,'Detracción a favor',5,60],[62,'Otro tipo de retención a favor',5,60],[63,'Impuestos a favor',5,null],[64,'IGV a favor',5,63],[65,'Otro tipo de impuesto a favor',5,63],[66,'Activo corriente',5,null],[67,'Cuentas por cobrar',5,66],[68,'Bancos',5,66],[71,'Inventario',5,66],[72,'Cuentas por cobrar - devoluciones',5,null],[73,'Avances y anticipos entregados',5,null],
+[998,'Ingreso por transferencia',1,null],[999,'Egreso por transferencia',2,null]].map(([id,n,t,p])=>({id,n,t,p}));
+const cn=id=>conceptos.find(c=>c.id==id)?.n||'';
+
+let cuentas=[
+ {id:1,t:3,n:'CAJA GENERAL',num:'',s:334026.78,w:[]},
+ {id:2,t:1,n:'Yape (SOL)',num:'902226280',s:102938.19,w:[5]},
+ {id:3,t:1,n:'PLIN',num:'',s:1945.70,w:[6]},
+ {id:4,t:1,n:'Banco de crédito (SOL)',num:'5707111170074',s:611.00,w:[]},
+ {id:5,t:1,n:'Banco Interbank (SOL)',num:'8983260479565',s:754.00,w:[]},
+ {id:6,t:4,n:'SOBRANTES DE DINERO',num:'',s:5123.22,w:[]},
+ {id:7,t:4,n:'FALTANTES DE DINERO',num:'',s:18.40,w:[]}];
+const clientes=['CLIENTE','Bodega Santa Rosa','Minimarket El Sol'];
+const proveedores=['AGROINDUSTRIAS FLORIDA S.A.C.','Molinos del Norte S.A.','Transportes Chiclayo E.I.R.L.'];
+let movs=[
+ {id:36714,c:2,in:1,f:'2026-12-11 22:01',cli:'CLIENTE',r:'001-00035538',k:1,m:5,a:139,g:'',co:null},
+ {id:36711,c:2,in:1,f:'2026-12-11 21:26',cli:'CLIENTE',r:'001-00035535',k:1,m:5,a:3,g:'',co:null},
+ {id:36709,c:2,in:1,f:'2026-12-11 21:23',cli:'Bodega Santa Rosa',r:'001-00035533',k:1,m:5,a:48,g:'',co:null},
+ {id:36700,c:2,in:0,f:'2026-12-10 18:10',cli:'',r:'',k:999,m:4,a:478.5,g:'Depósito a Interbank',co:null},
+ {id:36716,c:1,in:1,f:'2026-12-11 22:30',cli:'',r:'',k:998,m:4,a:1127,g:'Cierre de turno: ventas 1037 + inicial 100 - egreso 10',co:null},
+ {id:36523,c:1,in:0,f:'2026-12-08 15:28',prov:'AGROINDUSTRIAS FLORIDA S.A.C.',r:'001-00001202',k:23,m:1,a:487.5,g:'Pago de la compra de comprobante',co:null},
+ {id:36522,c:1,in:0,f:'2026-12-08 15:27',prov:'Molinos del Norte S.A.',r:'001-00001201',k:23,m:1,a:5177.53,g:'Pago 5177.53',co:null},
+ {id:36400,c:1,in:1,f:'2026-12-05 09:00',cli:'',r:'001-00035001',k:3,m:1,a:300,g:'Venta de sacos vacíos',co:null},
+ {id:36701,c:5,in:1,f:'2026-12-10 18:10',cli:'',r:'',k:998,m:4,a:478.5,g:'Depósito desde Yape',co:1},
+ {id:36650,c:5,in:0,f:'2026-12-01 08:00',cli:'',r:'001-00001150',k:28,m:4,a:12.5,g:'Mantenimiento de cuenta',co:1},
+ {id:36651,c:7,in:1,f:'2026-11-30 20:00',cli:'CLIENTE',r:'001-00034000',k:1,m:1,a:18.4,g:'Faltante de turno',co:null},
+ {id:36652,c:6,in:1,f:'2026-12-11 22:30',cli:'',r:'',k:6,m:1,a:18.7,g:'Sobrante de turno',co:null}];
+let concs=[{id:1,c:5,f:'2026-12-10',g:12.5,i:0,e:0,si:288,sf:754}];
+let cur=2;
+
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)};
+const tname=id=>tipos.find(t=>t.id==id)?.n;
+const opts=(arr,v,f=x=>x.n,blank)=>(blank?`<option value="">${blank}</option>`:'')+arr.map(x=>`<option value="${x.id}"${x.id==v?' selected':''}>${esc(f(x))}</option>`).join('');
+
+function tab(name){if(name=='detalle'){detalle();Pop.open('v-detalle');return}for(const n of ['cuentas','catalogos']){$('#t-'+n).setAttribute('aria-selected',n==name);$('#v-'+n).hidden=n!=name}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.id.slice(2)));
+
+function lista(){
+  const q=$('#q').value.toLowerCase(),ft=$('#ft').value;
+  const rs=cuentas.filter(c=>(!ft||c.t==ft)&&(c.n+c.num).toLowerCase().includes(q));
+  $('#tc').innerHTML=rs.map(c=>`<tr><td><a data-id="${c.id}">${esc(c.n)}</a></td><td><span class="tag${c.t==4?' aj':''}">${esc(tname(c.t))}</span></td><td>${esc(c.num)||'<span class="note">sin número</span>'}</td><td>${c.w.map(w=>esc(metodos.find(m=>m.id==w).n)).join(', ')}</td><td class="n">${fm(c.s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">Sin cuentas</td></tr>';
+  $('#tc').querySelectorAll('a').forEach(a=>a.onclick=()=>{cur=+a.dataset.id;tab('detalle')});
+  $('#total').textContent=fm(cuentas.reduce((s,c)=>s+c.s,0));
+  const mx=Math.max(...cuentas.map(c=>c.s));
+  $('#sbars').innerHTML=[...cuentas].sort((a,b)=>b.s-a.s).map(c=>`<div><span>${esc(c.n)}</span><i style="width:${Math.max(1,c.s/mx*100)}%"></i><span class="n">${fm(c.s)}</span></div>`).join('');
+  $('#selc').innerHTML=opts(cuentas,cur);
+}
+$('#ft').innerHTML=opts(tipos,'',x=>x.n,'Todos los tipos');
+$('#q').oninput=lista;$('#ft').onchange=lista;
+
+function detalle(){
+  $('#selc').value=cur;
+  const c=cuentas.find(x=>x.id==cur);
+  $('#dct').textContent='Detalle de cuenta · '+c.n;
+  $('#bal').textContent=fm(c.s);
+  $('#binfo').innerHTML=`${esc(tname(c.t))} · PEN · ${esc(c.num)||'sin número'}${c.w.length?' · billetera '+c.w.map(w=>esc(metodos.find(m=>m.id==w).n)).join(', '):''}`;
+  const ftm=$('#ftm').value,q=$('#qm').value.toLowerCase();
+  const ms=movs.filter(m=>m.c==cur).sort((a,b)=>b.f.localeCompare(a.f));
+  const rs=ms.filter(m=>(ftm===''||m.in==ftm)&&[m.g,m.r,m.cli,m.prov].join(' ').toLowerCase().includes(q));
+  $('#tm').innerHTML=rs.map(m=>`<tr><td>${esc(m.f)}</td><td>${esc(m.cli||m.prov||'')}</td><td>${esc(m.r)||'<span class="note">sin recibo</span>'}</td><td>${esc(cn(m.k))}${m.g?`<div class="note" style="margin:0">${esc(m.g)}</div>`:''}</td><td>${esc(metodos.find(x=>x.id==m.m).n)}</td><td>${m.co?'Sí':'No'}</td><td class="n ${m.in?'in':'out'}">${m.in?'+':'−'} ${fm(m.a)}</td></tr>`).join('')||'<tr><td colspan="7" class="note">Sin movimientos</td></tr>';
+  const by={};ms.forEach(m=>{const k=(m.in?'+ ':'− ')+cn(m.k);by[k]=(by[k]||0)+m.a});
+  const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ent.map(e=>e[1]));
+  $('#cbars').innerHTML=ent.map(([k,v])=>`<div><span>${esc(k)}</span><i class="${k[0]=='+'?'':'e'}" style="width:${Math.max(1,v/mx*100)}%"></i><span class="n">${fm(v)}</span></div>`).join('')||'<span class="note">Sin movimientos</span>';
+  const cs=concs.filter(x=>x.c==cur);
+  $('#tco').innerHTML=cs.map(x=>`<tr><td>${esc(x.f)}</td><td class="n">${fm(x.g)}</td><td class="n">${fm(x.i)}</td><td class="n">${fm(x.e)}</td><td class="n">${fm(x.si)}</td><td class="n">${fm(x.sf)}</td></tr>`).join('')||'<tr><td colspan="6" class="note">La cuenta no registra conciliaciones</td></tr>';
+}
+$('#selc').onchange=e=>{cur=+e.target.value;detalle()};
+$('#ftm').onchange=detalle;$('#qm').oninput=detalle;
+
+/* ---------- formularios ---------- */
+const F=(id,label,col,html,o={})=>`<div class="f${o.w?' w':''}"><label for="${id}">${esc(label)}${o.req?' <i>*</i>':''}</label>${html}<small><code>${col}</code>${o.h?' · '+o.h:''}</small><div class="err" id="e-${id}"></div></div>`;
+const I=(id,v='',a='')=>`<input id="${id}" value="${esc(v)}" ${a}>`;
+const conceptOpts=t=>{const top=conceptos.filter(c=>c.t==t&&!c.p&&c.id<998);return top.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`+conceptos.filter(h=>h.p==c.id).map(h=>`<option value="${h.id}">— ${esc(h.n)}</option>`).join('')).join('')};
+const hoy=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+let onSave=null;
+function open(title,body,save,okText='Guardar'){$('#dt').textContent=title;$('#dbody').innerHTML=body;$('#ok').textContent=okText;onSave=save;$('#dlg').showModal()}
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#frm').onsubmit=e=>{e.preventDefault();document.querySelectorAll('.err').forEach(x=>x.textContent='');if(onSave()!==false)$('#dlg').close()};
+const val=id=>$('#'+id).value.trim();
+const need=(ids)=>{let ok=true;ids.forEach(i=>{if(!val(i)){$('#e-'+i).textContent='Obligatorio';ok=false}});return ok};
+const num=id=>{const n=parseFloat(val(id).replace(',','.'));return isNaN(n)?null:n};
+
+function formCuenta(c){
+  const ed=!!c;c=c||{t:1,n:'',num:'',s:0,w:[],desc:''};
+  open(ed?'Editar cuenta':'Nueva cuenta',`<div class="grid">
+   ${F('ct','Tipo de cuenta','cuenta_financiera.id_tipo_cuenta',`<select id="ct">${opts(tipos,c.t)}</select>`,{req:1,h:'4 AJUSTE es nuevo'})}
+   ${F('cn','Nombre de la cuenta','cuenta_financiera.nombre',I('cn',c.n,'maxlength="100"'),{req:1})}
+   ${F('cs',c.t==2?'Saldo deuda inicial':'Saldo inicial','cuenta_financiera.saldo_inicial',I('cs',ed?'':'0','inputmode="decimal"'+(ed?' readonly':'')),{req:1,h:ed?'no editable después de crear':''})}
+   ${F('cm','Moneda','cuenta_financiera.id_moneda',`<select id="cm"><option value="1">SOL (PEN)</option></select>`)}
+   ${F('cx','Tasa','cuenta_financiera.tipo_cambio',I('cx','1.0000','readonly'),{h:'1 para soles'})}
+   ${F('cu','Número de la cuenta','cuenta_financiera.numero_cuenta',I('cu',c.num,'maxlength="30" inputmode="numeric"'))}
+   ${F('cf','Fecha de apertura','cuenta_financiera.fecha_apertura',I('cf',hoy(),'type="date"'))}
+   ${F('cw','Billeteras digitales','billetera_digital.id_metodo_pago',`<div class="radio">${metodos.filter(m=>m.id>=5).map(m=>`<label><input type="checkbox" value="${m.id}" ${c.w.includes(m.id)?'checked':''}> ${esc(m.n)}</label>`).join('')}</div>`,{h:'el formulario anterior no lo pedía'})}
+   ${F('cd','Descripción','cuenta_financiera.descripcion',`<textarea id="cd" maxlength="255">${esc(c.desc||'')}</textarea>`,{w:1})}
+  </div>`,()=>{
+    if(!need(['cn','cs']))return false;
+    if(cuentas.some(x=>x.n.toLowerCase()==val('cn').toLowerCase()&&x.id!==c.id)){$('#e-cn').textContent='Ya existe una cuenta con ese nombre';return false}
+    const w=[...document.querySelectorAll('#dbody .radio input:checked')].map(i=>+i.value);
+    if(ed)Object.assign(c,{t:+val('ct'),n:val('cn'),num:val('cu'),w,desc:val('cd')});
+    else cuentas.push({id:Math.max(...cuentas.map(x=>x.id))+1,t:+val('ct'),n:val('cn'),num:val('cu'),s:num('cs')||0,w,desc:val('cd')});
+    lista();detalle();toast(ed?'Cuenta actualizada (solo vista previa)':'Cuenta creada (solo vista previa)');
+  });
+  $('#ct').onchange=e=>{$('label[for=cs]').firstChild.textContent=e.target.value=='2'?'Saldo deuda inicial':'Saldo inicial'};
+}
+$('#nueva').onclick=()=>formCuenta();
+$('#b-ed').onclick=()=>formCuenta(cuentas.find(x=>x.id==cur));
+
+function formMov(ing){
+  const c=cuentas.find(x=>x.id==cur);
+  const quien=ing?clientes:proveedores;
+  open(ing?'Agregar dinero':'Retirar dinero',`<div class="grid">
+   ${F('mq',ing?'Cliente':'Beneficiario',ing?'movimiento_financiero.id_cliente':'movimiento_financiero.id_proveedor',`<select id="mq"><option value="">Sin ${ing?'cliente':'beneficiario'}</option>${quien.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`)}
+   ${F('mk','Concepto','movimiento_financiero.id_concepto',`<select id="mk">${conceptOpts(ing?1:2)}</select>`,{h:'árbol de concepto'})}
+   ${F('mp','Forma de pago','movimiento_financiero.id_metodo_pago',`<select id="mp">${opts(metodos,c.w[0]||(c.t==3?1:4))}</select>`,{req:1})}
+   ${F('mc','Cuenta','movimiento_financiero.id_cuenta',`<select id="mc">${opts(cuentas,cur)}</select>`,{req:1})}
+   ${F('mf','Fecha','movimiento_financiero.fecha',I('mf',hoy(),'type="date"'))}
+   ${F('mm','Moneda','movimiento_financiero.id_moneda',`<select id="mm"><option value="1">SOL</option></select>`,{req:1})}
+   ${F('ma','Monto de dinero','movimiento_financiero.monto',I('ma','','inputmode="decimal"'),{req:1})}
+   ${F('mx','Tasa','movimiento_financiero.tipo_cambio',I('mx','1.0000','readonly'),{req:1})}
+   ${F('mv',ing?'¿Vinculado a una venta?':'¿Vinculado a una compra?',ing?'movimiento_financiero.id_venta':'movimiento_financiero.id_compra',`<div class="radio"><label><input type="radio" name="mv" value="1"> Sí</label><label><input type="radio" name="mv" value="0" checked> No</label></div>`,{h:'FK cuando se migre '+(ing?'Ventas':'Compras')})}
+   ${F('mr','Recibo','movimiento_financiero.numero_recibo',I('mr','se genera al guardar','readonly'),{h:ing?'RECIBO DE INGRESO':'RECIBO DE EGRESO'})}
+   ${F('md','Descripción','movimiento_financiero.descripcion',`<textarea id="md"></textarea>`)}
+   ${F('mg','Glosa','movimiento_financiero.glosa',`<textarea id="mg"></textarea>`)}
+   ${F('mfile','Adjuntar archivo','movimiento_financiero.archivo_adjunto',`<input id="mfile" type="file">`,{w:1})}
+  </div>`,()=>{
+    if(!need(['ma']))return false;const a=num('ma');if(!(a>0)){$('#e-ma').textContent='Debe ser mayor que 0';return false}
+    const cid=+val('mc'),cc=cuentas.find(x=>x.id==cid);
+    if(!ing&&a>cc.s){$('#e-ma').textContent='Supera el saldo de la cuenta';return false}
+    movs.push({id:Date.now(),c:cid,in:ing?1:0,f:val('mf')+' 12:00',[ing?'cli':'prov']:val('mq'),r:'001-'+String(Math.floor(Math.random()*99999)).padStart(8,'0'),k:+val('mk'),m:+val('mp'),a,g:val('mg'),co:null});
+    cc.s+=ing?a:-a;lista();detalle();toast((ing?'Ingreso':'Egreso')+' registrado (solo vista previa)');
+  });
+}
+$('#b-in').onclick=()=>formMov(true);$('#b-out').onclick=()=>formMov(false);
+
+$('#b-tr').onclick=()=>{
+  open('Transferencia entre cuentas',`<div class="grid">
+   ${F('to','Cuenta de origen','transferencia.id_cuenta_origen',`<select id="to">${opts(cuentas,cur)}</select>`,{req:1})}
+   ${F('td','Cuenta destino','transferencia.id_cuenta_destino',`<select id="td">${opts(cuentas.filter(x=>x.id!=cur),'', x=>x.n,'Elegir cuenta')}</select>`,{req:1})}
+   ${F('ts','Monto de salida (S/)','transferencia.monto_salida',I('ts','','inputmode="decimal"'),{req:1})}
+   ${F('tl','Monto de llegada','transferencia.monto_llegada',I('tl','','inputmode="decimal"'),{req:1,h:'distinto solo si la moneda cambia'})}
+   ${F('tf','Fecha transferencia','transferencia.fecha',I('tf',hoy(),'type="date"'))}
+   ${F('ta','Adjuntar archivo','transferencia.archivo_adjunto',`<input id="ta" type="file">`)}
+   ${F('tg','Glosa','transferencia.glosa',`<textarea id="tg"></textarea>`,{req:1,w:1})}
+  </div><p class="note">Al guardar se crean 2 filas en <span class="cd">movimiento_financiero</span> con el mismo <span class="cd">id_transferencia</span>: egreso concepto 999 en origen e ingreso concepto 998 en destino.</p>`,()=>{
+    if(!need(['td','ts','tl','tg']))return false;
+    const o=+val('to'),d=+val('td'),s=num('ts'),l=num('tl');
+    if(o==d){$('#e-td').textContent='Debe ser distinta del origen';return false}
+    const co=cuentas.find(x=>x.id==o),cd=cuentas.find(x=>x.id==d);
+    if(!(s>0)){$('#e-ts').textContent='Debe ser mayor que 0';return false}
+    if(s>co.s){$('#e-ts').textContent='Supera el saldo de origen';return false}
+    const f=val('tf')+' 12:00',g=val('tg');
+    movs.push({id:Date.now(),c:o,in:0,f,r:'',k:999,m:4,a:s,g,co:null},{id:Date.now()+1,c:d,in:1,f,r:'',k:998,m:4,a:l,g,co:null});
+    co.s-=s;cd.s+=l;lista();detalle();toast('Transferencia registrada (solo vista previa)');
+  },'Transferir');
+  $('#ts').oninput=()=>{$('#tl').value=$('#ts').value};
+  $('#to').onchange=e=>{$('#td').innerHTML=opts(cuentas.filter(x=>x.id!=e.target.value),'',x=>x.n,'Elegir cuenta')};
+};
+
+$('#b-co').onclick=()=>{
+  const c=cuentas.find(x=>x.id==cur);
+  const pend=movs.filter(m=>m.c==cur&&!m.co);
+  const last=concs.filter(x=>x.c==cur).at(-1);const si=last?last.sf:0;
+  open('Conciliar '+c.n,`<div class="grid">
+   ${F('kf','Fecha','conciliacion.fecha',I('kf',hoy(),'type="date"'))}
+   ${F('ksi','Saldo inicial','conciliacion.saldo_inicial',I('ksi',si.toFixed(2),'readonly'),{h:'saldo final de la conciliación anterior'})}
+   ${F('kg','Gastos bancarios','conciliacion.gastos_bancarios',I('kg','0','inputmode="decimal"'))}
+   ${F('ki','Impuestos bancarios','conciliacion.impuestos_bancarios',I('ki','0','inputmode="decimal"'))}
+   ${F('ke','Entradas bancarias','conciliacion.entradas_bancarias',I('ke','0','inputmode="decimal"'))}
+   ${F('ksf','Saldo final según extracto','conciliacion.saldo_final',I('ksf','','inputmode="decimal"'),{req:1})}
+   ${F('kd','Diferencia','conciliacion.diferencia',I('kd','','readonly'))}
+  </div>
+  <h3 style="margin-top:18px">Movimientos sin conciliar <span class="cd">movimiento_financiero.id_conciliacion</span></h3>
+  <div class="card scroll"><table><thead><tr><th></th><th>Fecha</th><th>Glosa / beneficiario</th><th class="n">Entrada</th><th class="n">Salida</th></tr></thead><tbody>${pend.map(m=>`<tr><td><input type="checkbox" class="km" value="${m.id}" style="width:22px;min-height:22px" aria-label="Conciliar"></td><td>${esc(m.f.slice(0,10))}</td><td>${esc(m.g||m.cli||m.prov||cn(m.k))}</td><td class="n in">${m.in?fm(m.a):''}</td><td class="n out">${m.in?'':fm(m.a)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">Todo está conciliado</td></tr>'}</tbody></table></div>`,()=>{
+    if(!need(['ksf']))return false;
+    const ids=[...document.querySelectorAll('.km:checked')].map(i=>+i.value);
+    const id=Math.max(0,...concs.map(x=>x.id))+1;
+    concs.push({id,c:cur,f:val('kf'),g:num('kg')||0,i:num('ki')||0,e:num('ke')||0,si,sf:num('ksf')});
+    movs.forEach(m=>{if(ids.includes(m.id))m.co=id});detalle();toast(`Conciliación con ${ids.length} movimiento(s) (solo vista previa)`);
+  },'Conciliar');
+  const calc=()=>{const ids=[...document.querySelectorAll('.km:checked')].map(i=>+i.value);const net=movs.filter(m=>ids.includes(m.id)).reduce((s,m)=>s+(m.in?m.a:-m.a),0);const exp=si+net-(num('kg')||0)-(num('ki')||0)+(num('ke')||0);const sf=num('ksf');$('#kd').value=sf==null?'':(sf-exp).toFixed(2)};
+  $('#dbody').addEventListener('input',calc);calc();
+};
+
+/* ---------- catálogos ---------- */
+$('#ttc').innerHTML=tipos.map(t=>`<tr><td>${t.id}</td><td>${esc(t.n)}${t.id==4?' <span class="tag aj">nuevo</span>':''}</td><td>${t.d?'Sí':'No'}</td></tr>`).join('');
+$('#tmp').innerHTML=metodos.map(m=>`<tr><td>${m.id}</td><td>${esc(m.n)}</td><td>${m.t?esc(tname(m.t)):'—'}</td></tr>`).join('');
+$('#tree').innerHTML=Object.entries(tcon).map(([t,n])=>`<div class="tree"><b>${n}</b> <span class="note">id_tipo_concepto ${t}</span><ul>${conceptos.filter(c=>c.t==t&&!c.p).map(c=>`<li>${c.id} · ${esc(c.n)}${c.id>=998?' <span class="tag">sistema</span>':''}${conceptos.some(h=>h.p==c.id)?`<ul>${conceptos.filter(h=>h.p==c.id).map(h=>`<li>${h.id} · ${esc(h.n)}</li>`).join('')}</ul>`:''}</li>`).join('')}</ul></div>`).join('');
+
+lista();
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

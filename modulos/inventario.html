@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de inventario de un sistema de ventas: lista de productos con stock por almacén y alertas, detalle con kardex, formulario de producto con precios, unidades, lotes y productos compuestos, más variantes, categorías, descuentos y unidades de medida. Cada campo muestra la columna PostgreSQL a la que corresponde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.ph{border:1px dashed var(--line);border-radius:10px;min-height:160px;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de inventario · revisión del modelo</span></header>
+<main>
+<h1>Inventario</h1>
+<p class="sub">Datos de ejemplo. En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+<nav role="tablist">
+  <button role="tab" id="t-productos" aria-selected="true">Productos</button>
+  <button role="tab" id="t-variantes" aria-selected="false">Variantes</button>
+  <button role="tab" id="t-categorias" aria-selected="false">Categorías</button>
+  <button role="tab" id="t-descuentos" aria-selected="false">Descuentos</button>
+  <button role="tab" id="t-unidades" aria-selected="false">Unidades de medida</button>
+</nav>
+
+<section id="v-productos">
+  <div class="top">
+    <div class="card pad"><div class="note" style="margin:0">Valor del inventario</div><div class="big" id="valor"></div><div class="note">Suma de <span class="cd">stock_almacen.cantidad × producto.costo_promedio</span></div></div>
+    <div class="card pad"><h3>Alertas</h3><div class="bars" id="abars"></div><div class="note">Vista <span class="cd">v_producto_alerta</span>: vence en 30 días, vencidos y stock ≤ <span class="cd">stock_minimo</span>.</div></div>
+  </div>
+  <div class="bar"><input id="q" placeholder="Buscar por producto, SKU o código de barras" aria-label="Buscar producto"><select id="fa" aria-label="Almacén"></select><button class="btn" id="b-acc">Exportar / Importar</button><button class="btn p" id="b-nuevo">Nuevo producto</button></div>
+  <div class="card scroll"><table class="stack"><thead><tr>
+    <th>Producto<small>descripcion</small></th><th>SKU<small>sku</small></th><th>Categoría<small>id_categoria</small></th><th class="n">Precio de venta<small>precio_venta</small></th><th class="n">Precio de compra<small>precio_compra</small></th><th class="n">Stock<small>v_producto_stock.stock_total</small></th><th>Por almacén<small>stock_almacen</small></th>
+  </tr></thead><tbody id="tp"></tbody></table></div>
+  <p class="note">"PRODUCTOS ELIMINADOS" filtra <span class="cd">fecha_eliminacion IS NOT NULL</span>. Los precios llegan de Negosy como texto "S/ 5.00": se quita "S/ " al migrar.</p>
+</section>
+
+
+
+<section id="v-variantes" hidden>
+  <div class="bar"><button class="btn p" data-pop="p-var">Nueva variante</button></div>
+  <div>
+    <div class="card scroll"><table class="stack"><thead><tr><th>Variante<small>variante.descripcion</small></th><th>Valores<small>variante_valor.nombre</small></th></tr></thead><tbody id="tva"></tbody></table></div>
+  </div>
+  <p class="note">En Negosy no hay variantes todavía. Ejemplos inventados para ver cómo se guardan.</p>
+</section>
+
+<section id="v-categorias" hidden>
+  <div class="cols">
+    <div class="card scroll"><table class="stack"><thead><tr><th>Nombre<small>descripcion</small></th><th class="n">N° productos asignados<small>v_categoria_productos</small></th></tr></thead><tbody id="tca"></tbody></table></div>
+    <div class="card pad"><h3>Productos por categoría</h3><div class="bars" id="cbars"></div></div>
+  </div>
+  <p class="note">El formulario de Negosy solo pide Descripción. Se conservan <span class="cd">id_categoria_padre</span>, <span class="cd">icono</span> y las banderas del JSON original.</p>
+</section>
+
+<section id="v-descuentos" hidden>
+  <div class="bar"><button class="btn p" data-pop="p-desc">Crear descuento</button></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Valor<small>tipo_valor · valor</small></th><th>Vigencia<small>fecha_desde – fecha_hasta</small></th><th>Uso<small>veces_usado / limite_uso</small></th><th>Aplica a<small>aplicar_a</small></th><th>Productos o categorías<small>descuento_producto / descuento_categoria</small></th></tr></thead><tbody id="tde"></tbody></table></div>
+  <p class="note">En Negosy no hay descuentos todavía. Ejemplos inventados. Vista <span class="cd">v_descuento_vigente</span> los expande a cada producto.</p>
+</section>
+
+<section id="v-unidades" hidden>
+  <div class="bar"><button class="btn p" data-pop="p-uni">Nueva unidad de medida</button></div>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Nombre<small>descripcion</small></th><th>Código<small>codigo_sunat</small></th><th>Prefijo<small>prefijo</small></th><th>Plural<small>plural</small></th><th>Tipo de dato<small>tipo_unidad</small></th><th>Depende de<small>id_unidad_padre</small></th><th class="n">Equivalencia<small>cantidad</small></th></tr></thead><tbody id="tun"></tbody></table></div>
+  <p class="note">Datos reales de Negosy con sus ids. El código SUNAT sale del catálogo <span class="cd">unidad_sunat</span> (23 códigos).</p>
+</section>
+</main>
+
+<dialog id="p-det" class="pop lg"><div class="pop-h"><h2>Detalle del producto y kardex</h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+
+  <div class="bar" style="margin-top:0"><select id="selp" aria-label="Producto" style="flex:1 1 260px"></select><button class="btn" id="b-ed">Editar</button><button class="btn" id="b-cl">Clonar</button></div>
+  <div class="cols">
+    <div class="card pad"><h3 id="dnom"></h3><div id="dinfo" class="grid"></div></div>
+    <div class="card pad"><h3>Stock por almacén</h3><div class="bars" id="dbars"></div><div class="note">Tabla <span class="cd">stock_almacen</span>. Se actualiza sola al insertar en <span class="cd">kardex</span>.</div></div>
+  </div>
+  <h3 style="margin-top:24px">Kardex</h3>
+  <div class="card scroll"><table class="stack"><thead><tr>
+    <th>Fecha<small>fecha_hora</small></th><th>Movimiento<small>descripcion</small></th><th>Tipo<small>tipo_movimiento</small></th><th>Almacén<small>id_almacen</small></th><th class="n">Precio de compra<small>precio_compra</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio promedio<small>costo_promedio</small></th><th class="n">Existencias<small>existencia</small></th>
+  </tr></thead><tbody id="tk"></tbody></table></div>
+  <p class="note">El trigger <span class="cd">tg_kardex_registrar</span> calcula el costo promedio ponderado y el saldo, y copia el promedio a <span class="cd">producto.costo_promedio</span>.</p>
+  <h3 style="margin-top:24px">Historial de precios por proveedor</h3>
+  <div class="card scroll"><table class="stack"><thead><tr>
+    <th>Fecha<small>fecha</small></th><th>Proveedor<small>id_proveedor</small></th><th>Laboratorio<small>laboratorio</small></th><th class="n">Precio<small>precio_compra</small></th>
+  </tr></thead><tbody id="th"></tbody></table></div>
+  <p class="note">Tabla <span class="cd">producto_historial_precio</span>. Las pestañas Ventas, Cotizaciones, Compras, Entradas y Salidas saldrán de los módulos de ventas, compras y almacén.</p>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-form" class="pop lg"><div class="pop-h"><h2>Nuevo producto</h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+
+  <div class="cols">
+  <div class="stack2">
+    <div class="card pad"><h3>Información del producto</h3><div class="grid" id="f-info"></div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Precios y ganancia</h3><div class="grid" id="f-precio"></div>
+      <div class="note">Precio de venta sugerido: <b id="sug">S/ 0.00</b> = <span class="cd">precio_compra × (1 + porcentaje_ganancia / 100)</span></div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Precios por punto de venta</h3>
+      <div class="card scroll"><table class="stack"><thead><tr><th>Punto de venta<small>id_almacen</small></th><th class="n">Precio de venta<small>precio_venta</small></th></tr></thead><tbody id="tpa"></tbody></table></div>
+      <div class="note">Tabla <span class="cd">producto_precio_almacen</span>. Si un almacén no tiene fila, usa <span class="cd">producto.precio_venta</span>.</div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Precios por unidad de medida</h3>
+      <div class="card scroll"><table class="stack"><thead><tr><th>Unidad<small>id_unidad_medida</small></th><th>Abreviación<small>unidad_medida.prefijo</small></th><th>Punto de venta<small>id_almacen</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio<small>precio_venta</small></th></tr></thead><tbody id="tpu"></tbody></table></div>
+      <div class="note">Tabla <span class="cd">producto_precio_unidad</span>. Punto de venta vacío = precio "Principal".</div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Producto compuesto <small class="cd">es_compuesto</small></h3>
+      <div class="card scroll"><table class="stack"><thead><tr><th>Producto<small>id_producto_insumo</small></th><th>Unidad<small>id_unidad_medida</small></th><th>Almacén<small>id_almacen</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio venta<small>producto.precio_venta</small></th></tr></thead><tbody id="tcomp"></tbody></table></div>
+      <div class="note" id="compsum"></div></div>
+  </div>
+  <div>
+    <div class="card pad"><h3>Imagen del producto</h3><div class="ph">Clic para agregar la imagen<br><span class="cd">imagen</span></div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Ubicación y stock</h3>
+      <div class="card scroll"><table class="stack"><thead><tr><th>Almacén<small>id_almacen</small></th><th class="n">Cantidad<small>cantidad</small></th><th>Unidad<small>producto.id_unidad_medida</small></th></tr></thead><tbody id="tub"></tbody></table></div>
+      <div class="note">Tabla <span class="cd">stock_almacen</span>. "Activar stock" = <span class="cd">controla_stock</span>.</div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Lotes</h3>
+      <div class="card scroll"><table class="stack"><thead><tr><th>Código<small>codigo_lote</small></th><th>Almacén<small>id_almacen</small></th><th>Vence<small>fecha_vencimiento</small></th><th class="n">Cantidad<small>cantidad</small></th></tr></thead><tbody id="tlo"></tbody></table></div>
+      <div class="note">Tabla <span class="cd">producto_lote</span>.</div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Notificación de límite de stock</h3><div class="grid" id="f-stock"></div></div>
+    <div class="card pad" style="margin-top:16px"><h3>Variantes del producto</h3><div id="pvar" class="note" style="margin:0"></div><div class="note">Tabla <span class="cd">producto_variante_valor</span>.</div></div>
+  </div>
+  </div>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-var" class="pop sm"><div class="pop-h"><h2>Nueva variante <small class="cd">variante</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid">
+      <div class="f w"><label>Descripción de la variante <i>*</i></label><input placeholder="COLOR"><code>variante.descripcion</code></div>
+      <div class="f w"><label>Nombre</label><input placeholder="ROJO"><code>variante_valor.nombre</code><small>Se agregan varios con "Agregar".</small></div>
+    </div></div>
+  <div class="pop-f"><button class="btn" data-close>Cancelar</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-desc" class="pop"><div class="pop-h"><h2>Crear descuento <small class="cd">descuento</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="f-desc"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cancelar</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-uni" class="pop"><div class="pop-h"><h2>Nueva unidad de medida <small class="cd">unidad_medida</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="f-uni"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cancelar</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+<div class="toast" id="toast">Vista previa: nada se guarda.</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=n=>'S/ '+Number(n).toFixed(2);
+const N=(n,d=2)=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const AL={1:'TIENDA',3:'INSUMOS',4:'ALMACEN GENERAL'};
+const CAT={1:'ACCESORIO',2:'ALIMENTO',3:'INSUMO',4:'MEDICAMENTOS',5:'OTROS'};
+const UN=[[1,'UNIDAD','NIU','UND','unidades','D',null,1],[2,'KILOS','KGM','KGM','kilos','D',null,1],[3,'METRO','MTR','MTR','metros','D',null,1],[4,'LITRO','LTR','LTR','litros','D',null,1],[5,'CAJA','NIU','CJA','cajas','D',1,100],[6,'SACO','NIU','SKGM','sacos','D',2,100],[8,'SACO','NIU','SACO','sacos','D',null,1],[9,'TIRAS','NIU','TIRA','tiras','D',1,10],[10,'1/4 CUARTO','NIU','UND','cuartos','D',1,1]];
+const UNM=Object.fromEntries(UN.map(u=>[u[0],u]));
+// id, descripcion, sku, cat, venta, compra, costo_prom, unidad, stock{alm:cant}, vence, min, eliminado
+const P=[
+ [863,'Pico real x 1 kg','PRX1K0863',2,5,4.15,4.15,1,{4:20},null,null],
+ [862,'ENGORDE GRANJA X 50 KG','EGX5K0862',null,3,2.105,2.105,2,{1:77.6,4:0},null,null],
+ [861,'PESA DE GALLO','PDG0861',1,19,15,15,1,{1:0},null,1],
+ [859,'RICOCAT PATE CACHORRO 180 GR','RPC1G0859',2,3.5,2.54,2.54,1,{1:0},'2027-01-02',null],
+ [858,'SUPERCAT DELICIAS POUCH X 85 GR','SDPX8G0858',2,3,1.16,1.16,1,{1:44},'2026-12-28',10],
+ [856,'FERRATIN X 50 ML','FX5M0856',4,15,12,12,1,{1:2},'2026-11-30',3],
+ [852,'JERINGAS 1 ml','J1M0852',1,0.5,0.125,0.125,1,{1:23},null,null],
+ [846,'ENRAVITAL X 25 KG','EX2K0846',3,65,52.8,52.8,2,{3:25},null,null],
+ [845,'MALTRIN GN X 25 KG','MGX2K0845',3,25,17.2,17.2,2,{3:24.5},null,null],
+ [823,'CUY REPRODUCTOR x40KG','CRX0823',2,3,2.225,2.225,2,{1:36},null,null],
+ [822,'ASCARICYN x10g x50uni','AXX0822',4,5,1.5,1.5,1,{1:10},null,12],
+ [815,'TRUENO PLUS X 10ML','TPX10815',4,6,4.5,4.5,1,{1:8},'2027-03-15',null],
+ [835,'gerinja','G0835',null,0.5,0,0,1,{},null,null,true]
+];
+const tot=p=>Object.values(p[8]).reduce((a,b)=>a+b,0);
+const hoy=new Date();const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=iso(hoy);const in30=iso(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()+30));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const act=P.filter(p=>!p[11]);
+
+// tabs
+const tabs=['productos','variantes','categorias','descuentos','unidades'];
+function go(t){tabs.forEach(x=>{$('t-'+x).setAttribute('aria-selected',x==t);$('v-'+x).hidden=x!=t});try{localStorage.setItem('inv-tab',t)}catch(e){}}
+tabs.forEach(t=>$('t-'+t).onclick=()=>go(t));
+const toast=()=>{const t=$('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)};
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=toast);
+$('b-acc').onclick=toast;$('b-ed').onclick=()=>Pop.open('p-form','Editar producto');$('b-cl').onclick=toast;$('b-nuevo').onclick=()=>Pop.open('p-form','Nuevo producto');
+
+// productos
+$('valor').textContent=S(act.reduce((a,p)=>a+tot(p)*p[6],0));
+const alertas={'Por agotar':act.filter(p=>p[10]!=null&&tot(p)<=p[10]).length,'Por expirar':act.filter(p=>p[9]&&p[9]>=today&&p[9]<=in30).length,'Vencidos':act.filter(p=>p[9]&&p[9]<today).length};
+const amax=Math.max(1,...Object.values(alertas));
+$('abars').innerHTML=Object.entries(alertas).map(([k,v])=>`<div><span>${k}</span><i style="width:${v/amax*100}%"></i><b>${v}</b></div>`).join('');
+$('fa').innerHTML='<option value="">Todos</option>'+Object.entries(AL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+'<option value="x">PRODUCTOS ELIMINADOS</option>';
+function lista(){
+  const q=$('q').value.toLowerCase(),a=$('fa').value;
+  const r=P.filter(p=>(a=='x'?p[11]:!p[11])&&(!a||a=='x'||a in p[8])&&(p[1]+' '+p[2]).toLowerCase().includes(q));
+  $('tp').innerHTML=r.map(p=>{const u=UNM[p[7]][3];const low=p[10]!=null&&tot(p)<=p[10];
+   return `<tr><td><a data-p="${p[0]}">${esc(p[1])}</a></td><td>${p[2]}</td><td>${CAT[p[3]]||''}</td><td class="n">${S(p[4])}</td><td class="n">${S(p[5])}</td><td class="n ${low?'out':''}">${N(tot(p))} ${u}</td><td>${Object.entries(p[8]).map(([k,v])=>`<span class="tag">${AL[k]} ${N(v)}</span>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="7">Sin resultados</td></tr>';
+  $('tp').querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{$('selp').value=x.dataset.p;det();Pop.open('p-det')});
+}
+$('q').oninput=lista;$('fa').onchange=lista;lista();
+
+// detalle
+$('selp').innerHTML=act.map(p=>`<option value="${p[0]}">${esc(p[1])}</option>`).join('');
+const MOV=[['2026-12-01 16:24','INGRESO POR COMPRA DEL PRODUCTO (EMPORIO VIRGEN DE CHAPI S.A.C.)','E',4,1,0],['2026-12-05 10:12','INGRESO POR COMPRA DEL PRODUCTO (DISTRIBUIDORA ANDINA S.A.C.)','E',4,.4,1.1],['2026-12-09 18:40','SALIDA POR VENTA B001-000245','S',1,.3,0]];
+function det(){
+  const p=P.find(x=>x[0]==$('selp').value);const u=UNM[p[7]];
+  $('dnom').textContent=p[1];
+  const info=[['Código de barras','codigo_barras','77589730'+String(p[0]).padStart(5,'0')],['SKU','sku',p[2]],['Tipo de producto','id_tipo_producto','BIENES'],['Control de stock','controla_stock','Sí'],['Categoría','id_categoria',CAT[p[3]]||'—'],['Unidad de medida','id_unidad_medida',u[1]],['Precio de venta','precio_venta',S(p[4])],['Precio promedio','costo_promedio',S(p[6])],['Precio de compra','precio_compra',S(p[5])],['Tasa de cambio','id_moneda → moneda.tipo_cambio','1.00 (SOL)'],['Vence','fecha_vencimiento',p[9]||'—'],['Stock mínimo','stock_minimo',p[10]??'—']];
+  $('dinfo').innerHTML=info.map(i=>`<div class="f"><label>${i[0]}</label><div>${esc(i[2])}</div><code>${i[1]}</code></div>`).join('');
+  const mx=Math.max(1,...Object.values(p[8]));
+  $('dbars').innerHTML=Object.entries(p[8]).map(([k,v])=>`<div><span>${AL[k]}</span><i style="width:${v/mx*100}%"></i><b>${N(v)} ${u[3]}</b></div>`).join('')||'<div class="note">Sin almacenes</div>';
+  let ex=0,cp=0;const t=tot(p)||10;
+  $('tk').innerHTML=MOV.map(m=>{const q=+(t*m[4]).toFixed(2)||1;const pc=m[2]=='E'?+(p[5]*(1+m[5]*0.1)).toFixed(4):cp;
+    if(m[2]=='E'){cp=ex+q>0?(ex*cp+q*pc)/(ex+q):pc;ex+=q}else ex-=q;
+    return `<tr><td>${m[0]}</td><td>${esc(m[1])}</td><td><span class="tag ${m[2]=='E'?'in':'out'}">${m[2]=='E'?'Entrada':'Salida'}</span></td><td>${AL[m[3]]}</td><td class="n">${S(pc)}</td><td class="n ${m[2]=='E'?'in':'out'}">${m[2]=='E'?'+':'−'}${N(q)} ${u[3]}</td><td class="n">${S(cp)}</td><td class="n">${N(ex)} ${u[3]}</td></tr>`}).join('');
+  $('th').innerHTML=[['01-12-2026','EMPORIO VIRGEN DE CHAPI S.A.C.','—',p[5]],['05-12-2026','DISTRIBUIDORA ANDINA S.A.C.','LAB. GENÉRICO',p[5]*1.1]].map(h=>`<tr><td>${h[0]}</td><td>${h[1]}</td><td>${h[2]}</td><td class="n">${S(h[3])}</td></tr>`).join('');
+}
+$('selp').onchange=det;det();
+
+// formulario
+const fld=(l,c,inp,o={})=>`<div class="f${o.w?' w':''}"><label>${l}${o.r?' <i>*</i>':''}</label>${inp}<code>${c}</code>${o.s?`<small>${o.s}</small>`:''}</div>`;
+const sel=(id,arr,v)=>`<select id="${id}">${arr.map(a=>`<option value="${a[0]}"${a[0]==v?' selected':''}>${a[1]}</option>`).join('')}</select>`;
+const chk=(id,l,v)=>`<div class="radio"><label><input type="checkbox" id="${id}"${v?' checked':''}> ${l}</label></div>`;
+$('f-info').innerHTML=[
+ fld('Código de barras','codigo_barras','<input value="7758973008631">',{s:'Si se deja vacío se genera con seq_codigo_barras.'}),
+ fld('SKU','sku','<input value="PRX1K0863">',{s:'Mín. 3 caracteres, único.'}),
+ fld('Código de SUNAT','codigo_sunat','<input placeholder="00000000">',{s:'8 dígitos.'}),
+ fld('Descripción del producto','descripcion','<input value="Pico real x 1 kg" maxlength="200">',{r:1,w:1,s:'Máx. 200, única entre productos activos.'}),
+ fld('Categoría','id_categoria',sel('fc',Object.entries(CAT),2)),
+ fld('Tipo de impuesto','id_tipo_impuesto',sel('fi',[[1,'IGV (18%)'],[2,'Exonerado (0%)'],[3,'Inafecto (0%)'],[4,'IVA (19%)']],1),{r:1}),
+ fld('Unidad de medida','id_unidad_medida',sel('fu',UN.filter(u=>!u[6]).map(u=>[u[0],u[1]]),1),{r:1}),
+ fld('Fecha de vencimiento','fecha_vencimiento','<input type="date">'),
+ fld('Tipo de producto','id_tipo_producto',sel('ft',[[1,'BIENES'],[2,'SERVICIOS']],1)),
+ fld('Es favorito','es_favorito',chk('c1','Sí',0)),
+ fld('Es visible para la venta','visible_para_venta',chk('c2','Sí',1)),
+ fld('Vender por monto','vender_por_monto',chk('c3','Sí',0)),
+ fld('Vender a granel','vender_a_granel',chk('c4','Sí',0)),
+ fld('Referencia','referencia','<textarea maxlength="400"></textarea>',{w:1,s:'Máx. 400 caracteres.'}),
+ fld('Observación','observacion','<textarea maxlength="400"></textarea>',{w:1,s:'Máx. 400 caracteres.'})
+].join('');
+$('f-precio').innerHTML=[
+ fld('¿Tiene precio variable?','precio_variable',chk('pv','Sí',0)),
+ fld('Precio de venta (S/)','precio_venta','<input id="pvta" inputmode="decimal" value="5.00">',{r:1}),
+ fld('Precio de compra (S/)','precio_compra','<input id="pcom" inputmode="decimal" value="4.15">'),
+ fld('Ganancia deseada %','porcentaje_ganancia','<input id="pgan" inputmode="decimal" value="20">'),
+ fld('Precio mínimo de venta','precio_minimo_venta','<input inputmode="decimal" placeholder="Sin mínimo">',{s:'Vacío = NULL, sin mínimo.'})
+].join('');
+const sug=()=>{$('sug').textContent=S((+$('pcom').value||0)*(1+(+$('pgan').value||0)/100))};
+$('pcom').oninput=sug;$('pgan').oninput=sug;sug();
+$('tpa').innerHTML=[[1,5.2],[4,5]].map(r=>`<tr><td>${AL[r[0]]}</td><td class="n">${S(r[1])}</td></tr>`).join('');
+$('tpu').innerHTML=[[5,'',100,450],[5,1,100,460],[9,'',10,48]].map(r=>`<tr><td>${UNM[r[0]][1]}</td><td>${UNM[r[0]][3]}</td><td>${r[1]?AL[r[1]]:'Principal'}</td><td class="n">${r[2]}</td><td class="n">${S(r[3])}</td></tr>`).join('');
+const comp=[['ARENA DE GATO X 5 KG',1,1,10,12.5,10.5]];
+$('tcomp').innerHTML=comp.map(c=>`<tr><td>${c[0]}</td><td>${UNM[c[1]][1]}</td><td>${AL[c[2]]}</td><td class="n">${c[3]}</td><td class="n">${S(c[4])}</td></tr>`).join('');
+$('compsum').innerHTML=`Precio venta sugerido: <b>${S(comp.reduce((a,c)=>a+c[3]*c[4],0))}</b> · Precio de compra: <b>${S(comp.reduce((a,c)=>a+c[3]*c[5],0))}</b>. Tabla <span class="cd">producto_componente</span>.`;
+$('tub').innerHTML=[[1,12],[3,14]].map(r=>`<tr><td>${AL[r[0]]}</td><td class="n">${r[1]}</td><td>UNIDAD (UND)</td></tr>`).join('');
+$('tlo').innerHTML=[['L-2026-118',1,'2027-04-30',8],['L-2026-131',3,'2027-06-15',14]].map(r=>`<tr><td>${r[0]}</td><td>${AL[r[1]]}</td><td>${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('');
+$('f-stock').innerHTML=fld('Activar notificación','notificar_stock_minimo',chk('ns','Sí',1),{s:'Requiere controla_stock.'})+fld('Al quedar sólo','stock_minimo','<input inputmode="decimal" value="12">');
+$('pvar').innerHTML='<span class="tag">COLOR: ROJO</span> <span class="tag">TALLA: M</span>';
+
+// variantes
+$('tva').innerHTML=[['COLOR',['ROJO','AZUL','NEGRO']],['TALLA',['S','M','L']]].map(v=>`<tr><td>${v[0]}</td><td>${v[1].map(x=>`<span class="tag">${x}</span>`).join(' ')}</td></tr>`).join('');
+
+// categorias
+const CC=[['INSUMO',33],['MEDICAMENTOS',86],['ALIMENTO',151],['ACCESORIO',37],['OTROS',6]];
+$('tca').innerHTML=CC.map(c=>`<tr><td>${c[0]}</td><td class="n">${c[1]}</td></tr>`).join('');
+$('cbars').innerHTML=[...CC].sort((a,b)=>b[1]-a[1]).map(c=>`<div><span>${c[0]}</span><i style="width:${c[1]/151*100}%"></i><b>${c[1]}</b></div>`).join('');
+
+// descuentos
+$('tde').innerHTML=[['P',10,'2026-12-15','2026-12-31',null,4,'C','ALIMENTO'],['M',5,'2026-12-12','2026-12-20',50,12,'P','RICOCAN MULTISABORES x15KG, THOR ADULTO X 25 KG']].map(d=>`<tr><td>${d[0]=='P'?d[1]+' %':S(d[1])}</td><td>${d[2]} – ${d[3]}</td><td>${d[5]} / ${d[4]??'Ilimitado'}</td><td>${d[6]=='P'?'Productos':'Categorías'}</td><td>${esc(d[7])}</td></tr>`).join('');
+$('f-desc').innerHTML=[
+ fld('Tipo','tipo_valor',sel('dt',[['M','S/ SOL'],['P','%']],'M'),{r:1,s:'M = monto, P = porcentaje (≤ 100).'}),
+ fld('Valor de descuento','valor','<input inputmode="decimal">'),
+ fld('Desde','fecha_desde',`<input type="date" value="${today}">`,{r:1}),
+ fld('Hasta','fecha_hasta',`<input type="date" value="${today}">`,{r:1,s:'Debe ser ≥ Desde.'}),
+ fld('Límite de uso','limite_uso','<input inputmode="numeric" placeholder="Ilimitado">',{r:1,s:'Vacío = NULL, ilimitado.'}),
+ fld('Aplicar a','aplicar_a',sel('da',[['P','Productos'],['C','Categorías']],'P'),{r:1,s:'Guarda en descuento_producto o descuento_categoria.'})
+].join('');
+
+// unidades
+$('tun').innerHTML=[...UN].sort((a,b)=>a[1].localeCompare(b[1])).map(u=>`<tr><td>${u[1]}</td><td>${u[2]}</td><td>${u[3]}</td><td>${u[4]}</td><td>${u[5]=='D'?'DECIMAL':'ENTERO'}</td><td>${u[6]?UNM[u[6]][1]:''}</td><td class="n">${u[7]}</td></tr>`).join('');
+const SUN=['NIU (Unidad (bienes))','ZZ (Unidad (servicio))','BJ (Balde)','BG (Bolsa)','BO (Botellas)','BX (Caja)','CT (Cartón)','CY (Cilindro)','CJ (Cono)','DZN (Docena)','GLL (Galón)','GRM (Gramos)','SET (Juego)','KGM (Kilos)','KT (Kit)','CA (Latas)','LTR (Litro)','MTR (Metro)','MTQ (Metro cúbico)','MIL (Millar)','PK (Paquete)','PR (Par)','TNE (Toneladas)'];
+$('f-uni').innerHTML=[
+ fld('Nombre de la unidad','descripcion','<input>',{r:1}),
+ fld('Nombre en plural','plural','<input>',{r:1}),
+ fld('Etiqueta','etiqueta','<input>'),
+ fld('Código de SUNAT','codigo_sunat → unidad_sunat.codigo',sel('us',SUN.map(s=>[s,s]),SUN[0]),{s:'Catálogo SUNAT N° 03.'}),
+ fld('Abreviación','prefijo','<input maxlength="5" placeholder="Máx. 5 caracteres">',{r:1}),
+ fld('Tipo de dato','tipo_unidad',sel('ud',[['E','ENTERO'],['D','DECIMAL']],'E'),{s:'Con ENTERO la equivalencia no admite decimales.'}),
+ fld('Unidad de dependencia','id_unidad_padre',sel('up',[['','—'],...UN.filter(u=>!u[6]).map(u=>[u[0],u[1]])],'')),
+ fld('Equivalencia','cantidad','<input inputmode="decimal" placeholder="Valor de la unidad">',{s:'Cuántas unidades padre contiene.'})
+].join('');
+
+let t0='productos';try{t0=localStorage.getItem('inv-tab')||t0}catch(e){}
+go(tabs.includes(t0)?t0:'productos');
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

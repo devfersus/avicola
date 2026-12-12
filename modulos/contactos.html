@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contactos NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de contactos de un sistema de ventas: listas de clientes, empleados y proveedores con búsqueda, filtro de eliminados y formularios de alta y edición. Cada campo del formulario muestra la columna de la base de datos PostgreSQL a la que corresponde. Parecido a un CRM o panel administrativo sencillo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bar input{flex:1 1 240px}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.bar select{width:auto}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.d{color:#c0281b}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.tag.x{color:#c0281b}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);flex-wrap:wrap;gap:8px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code{font-size:13px;color:var(--acc2)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px;margin:0 0 16px}
+legend{font-weight:600;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:3px 6px 3px 10px;font-size:14px;display:flex;align-items:center;gap:4px}
+.chips button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px;min-width:28px;min-height:28px}
+.row{display:flex;gap:8px}.row>*:first-child{flex:1}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px}
+@media(max-width:700px){.det{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR</b><span>Prototipo para revisar el módulo de Contactos</span></header>
+<main>
+<h1>Contactos</h1>
+<p class="sub">Cada campo del formulario muestra en naranja la columna de PostgreSQL donde se guarda. Los cambios solo viven en esta página.</p>
+<nav role="tablist" id="tabs"></nav>
+<div class="bar">
+  <input id="q" type="search" placeholder="Buscar por nombre o documento" aria-label="Buscar">
+  <select id="est" aria-label="Estado"><option value="1">Activos</option><option value="0">Eliminados</option></select>
+  <button class="btn" id="cats" hidden>Categorías</button>
+  <button class="btn p" id="nuevo">Nuevo</button>
+</div>
+<div class="card">
+  <div class="scroll"><table class="stack" id="tbl"></table></div>
+  <div class="foot"><span id="cnt"></span><span id="sel"></span></div>
+</div>
+<p class="note">Datos de ejemplo inventados. Tabla de cada pestaña: <code id="tname"></code></p>
+</main>
+
+<dialog id="dlg" class="pop"><form id="frm" method="dialog" novalidate>
+  <div class="pop-h"><h2 id="dt"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div>
+  <div class="pop-b" id="body"></div>
+  <div class="pop-f"><button type="button" class="btn" id="cancel">Cancelar</button><button type="submit" class="btn p">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dv" class="pop"><div class="pop-h"><h2 id="vt"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b" id="vbody"></div>
+  <div class="pop-f"><button type="button" class="btn d grow" id="vdel">Eliminar</button><button type="button" class="btn" id="vclose">Cerrar</button><button type="button" class="btn p" id="vedit">Editar</button></div></dialog>
+
+<dialog id="dc" class="pop"><div class="pop-h"><h2>Categorías de clientes</h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div>
+<div class="pop-b"><p class="note" style="margin-top:0">Tabla <code>categoria_cliente</code>. Una subcategoría es una categoría con padre (<code>id_categoria_cliente_padre</code>).</p>
+<div class="grid"><div class="f"><label for="cn">Nombre</label><input id="cn"></div>
+<div class="f"><label for="cp">Pertenece a</label><select id="cp"></select></div></div>
+<p><button class="btn p" id="cadd" type="button">Agregar</button></p>
+<div class="card"><div class="scroll"><table id="ctbl"></table></div></div></div>
+  <div class="pop-f"><button type="button" class="btn" id="cclose">Cerrar</button></div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TD=[[1,'DNI',8],[2,'RUC',11],[3,'Pasaporte'],[4,'Carnet de extranjería'],[5,'Cédula diplomática de identidad'],[6,'Otros / sin documento']];
+const SEXO=[['','Sin dato'],['M','Masculino'],['F','Femenino'],['O','Otros']];
+const ROL=[[1,'Vendedor'],[2,'Administrador']];
+let cats=[{id:1,n:'Granjas',p:null},{id:2,n:'Bodegas',p:null},{id:3,n:'Avícolas',p:1},{id:4,n:'Porcinas',p:1}];
+let pcats=[{id:1,n:'Insumos'},{id:2,n:'Servicios'}];
+
+const E={
+ cli:{t:'Clientes',one:'cliente',tbl:'cliente',pk:'id_cliente',
+  cols:[['Nombre',r=>r.nombre_completo,1],['Documento',r=>(r.numero_documento?tdName(r.id_tipo_documento)+' '+r.numero_documento:'')],['Tipo',r=>r.tipo_cliente=='1'?'Jurídico':'Natural'],['Teléfono',r=>r.telefono],['Correo',r=>r.correo]],
+  groups:[['Datos del cliente',[
+   ['nombre_completo','Nombre completo o razón social','text',{req:1,w:1}],
+   ['id_tipo_documento','Tipo de documento','select',{opts:()=>TD,req:1}],
+   ['numero_documento','Número de documento','doc'],
+   ['tipo_cliente','Tipo de cliente','select',{opts:()=>[['2','Natural'],['1','Jurídico']],req:1}],
+   ['correo','Correo','email'],['telefono','Teléfono','tel'],
+   ['direccion','Dirección','text',{w:1}],
+   ['ubigeo','Ubigeo','text',{hint:'6 dígitos INEI, ej. 130101'}],
+   ['encargado','Encargado','text',{hint:'Contacto en la empresa'}],
+   ['fecha_nacimiento','Fecha de nacimiento','date'],
+   ['sexo','Sexo','select',{opts:()=>SEXO}],
+   ['estado_civil','Estado civil','select',{opts:()=>[['','Sin dato'],['1','Soltero'],['2','Casado'],['3','Otros']]}],
+  ]],['Clasificación',[
+   ['id_categoria_cliente','Categoría','select',{opts:()=>[['','Sin categoría'],...cats.filter(c=>!c.p).map(c=>[c.id,c.n])]}],
+   ['id_subcategoria_cliente','Subcategoría','select',{opts:r=>[['','Sin subcategoría'],...cats.filter(c=>c.p&&c.p==r.id_categoria_cliente).map(c=>[c.id,c.n])]}],
+  ]],['Contacto adicional',[
+   ['correos','Correos secundarios','chips',{tbl:'cliente_correo.correo',ph:'Escribe un correo y presiona Enter'}],
+   ['direcciones','Direcciones secundarias','chips',{tbl:'cliente_direccion.direccion',ph:'Escribe una dirección y presiona Enter'}],
+   ['referencia','Referencia u observación','area',{w:1,max:400}],
+  ]],['Crédito',[
+   ['linea_credito','Línea de crédito (S/)','number',{hint:'Monto máximo de ventas al crédito. Vacío = sin crédito.'}],
+  ]]],
+  rows:[
+   {id_cliente:1,nombre_completo:'AGROPECUARIA LOS ÁLAMOS S.A.C.',id_tipo_documento:2,numero_documento:'20600000011',tipo_cliente:'1',telefono:'555 0101',correo:'compras@ejemplo.pe',direccion:'Av. Principal 120, Trujillo',ubigeo:'130101',encargado:'Rosa Medina',id_categoria_cliente:1,id_subcategoria_cliente:3,linea_credito:5000,correos:['pagos@ejemplo.pe'],direcciones:[],activo:true},
+   {id_cliente:2,nombre_completo:'JUAN PÉREZ QUISPE',id_tipo_documento:1,numero_documento:'40000001',tipo_cliente:'2',telefono:'555 0102',estado_civil:'2',fecha_nacimiento:'1985-04-12',id_categoria_cliente:2,correos:[],direcciones:[],activo:true},
+   {id_cliente:3,nombre_completo:'BODEGA SANTA ROSA',id_tipo_documento:6,tipo_cliente:'2',direccion:'Jr. Unión 45',correos:[],direcciones:['Mercado central, puesto 12'],activo:true},
+   {id_cliente:4,nombre_completo:'MARÍA TORRES VEGA',id_tipo_documento:1,numero_documento:'40000002',tipo_cliente:'2',correos:[],direcciones:[],activo:false}]},
+ emp:{t:'Empleados',one:'empleado',tbl:'empleado',pk:'id_empleado',
+  cols:[['Nombre',r=>full(r),1],['Documento',r=>r.numero_documento],['Rol',r=>lbl(ROL,r.id_rol)],['Teléfono',r=>r.telefono]],
+  groups:[['Datos del empleado',[
+   ['nombres','Nombres','text',{req:1}],['apellidos','Apellidos','text',{req:1}],
+   ['numero_documento','Documento','text',{hint:'Único por empleado'}],
+   ['id_rol','Rol','select',{opts:()=>ROL,req:1}],
+   ['correo','Correo','email'],['telefono','Teléfono','tel'],
+   ['direccion','Dirección','text',{w:1}],
+   ['fecha_nacimiento','Cumpleaños','date'],['sexo','Sexo','select',{opts:()=>SEXO}],
+  ]]],
+  rows:[
+   {id_empleado:1,nombres:'Luis',apellidos:'Ramos Díaz',numero_documento:'40000010',id_rol:1,telefono:'555 0201',activo:true},
+   {id_empleado:2,nombres:'Ana',apellidos:'Castro León',numero_documento:'40000011',id_rol:1,telefono:'555 0202',activo:true},
+   {id_empleado:3,nombres:'Pedro',apellidos:'Salas Ruiz',numero_documento:'40000012',id_rol:2,activo:true}]},
+ pro:{t:'Proveedores',one:'proveedor',tbl:'proveedor',pk:'id_proveedor',
+  cols:[['Razón social',r=>r.razon_social,1],['Documento',r=>(r.numero_documento?tdName(r.id_tipo_documento)+' '+r.numero_documento:'')],['Dirección',r=>r.direccion],['Teléfono',r=>r.telefono]],
+  groups:[['Datos del proveedor',[
+   ['id_tipo_documento','Tipo de documento','select',{opts:()=>TD,req:1,hint:'Antes solo pedía RUC; ahora se elige.'}],
+   ['numero_documento','Número de documento','doc',{req:1}],
+   ['razon_social','Razón social','text',{req:1,w:1}],
+   ['direccion','Dirección','text',{req:1,w:1}],
+   ['id_categoria_proveedor','Categoría','select',{opts:()=>[['','Sin categoría'],...pcats.map(c=>[c.id,c.n])]}],
+   ['telefono','Teléfono','tel'],['correo','Correo','email'],
+   ['id_empleado','También es empleado','select',{opts:()=>[['','No'],...E.emp.rows.filter(r=>r.activo).map(r=>[r.id_empleado,full(r)])],hint:'Para proveedores que son tus propios vendedores'}],
+  ]]],
+  rows:[
+   {id_proveedor:1,razon_social:'MOLINOS DEL NORTE S.A.C.',id_tipo_documento:2,numero_documento:'20600000021',direccion:'Panamericana Norte km 560',telefono:'555 0301',id_categoria_proveedor:1,activo:true},
+   {id_proveedor:2,razon_social:'TRANSPORTES RÁPIDO E.I.R.L.',id_tipo_documento:2,numero_documento:'20600000022',direccion:'Av. España 300',id_categoria_proveedor:2,activo:true},
+   {id_proveedor:3,razon_social:'LUIS RAMOS DÍAZ',id_tipo_documento:1,numero_documento:'40000010',direccion:'Calle Los Pinos 8',id_empleado:1,activo:true}]}
+};
+function tdName(id){return (TD.find(t=>t[0]==id)||[])[1]||''}
+function lbl(o,v){return (o.find(x=>x[0]==v)||[])[1]||''}
+function full(r){return [r.nombres,r.apellidos].filter(Boolean).join(' ')}
+let cur='cli',edit=null,draft={},viewing=null;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+function tabs(){$('#tabs').innerHTML=Object.entries(E).map(([k,e])=>`<button role="tab" id="tab-${k}" aria-selected="${k==cur}" data-k="${k}">${e.t}</button>`).join('')}
+function list(){
+ const e=E[cur],q=$('#q').value.trim().toLowerCase(),act=$('#est').value=='1';
+ const rows=e.rows.filter(r=>r.activo==act&&(!q||JSON.stringify([e.cols[0][1](r),r.numero_documento]).toLowerCase().includes(q)));
+ $('#tbl').innerHTML=`<thead><tr>${e.cols.map(c=>`<th>${c[0]}</th>`).join('')}<th>Estado</th></tr></thead><tbody>`+
+  (rows.length?rows.map(r=>`<tr>${e.cols.map(c=>`<td>${c[2]?`<a data-id="${r[e.pk]}" tabindex="0">${esc(c[1](r))}</a>`:esc(c[1](r))}</td>`).join('')}<td><span class="tag ${r.activo?'':'x'}">${r.activo?'Activo':'Eliminado'}</span></td></tr>`).join('')
+   :`<tr><td colspan="${e.cols.length+1}" class="empty">No hay ${e.t.toLowerCase()} ${act?'':'eliminados '}que coincidan.</td></tr>`)+'</tbody>';
+ $('#cnt').textContent=`${rows.length} de ${e.rows.length} registros`;
+ $('#tname').textContent=e.tbl;$('#nuevo').textContent='Nuevo '+e.one;$('#cats').hidden=cur!='cli';
+}
+function field([k,l,type,o={}],r){
+ const v=r[k]??'',id='f_'+k,req=o.req?' <i>*</i>':'',col=o.tbl||k;
+ let inp;
+ if(type=='select')inp=`<select id="${id}" data-k="${k}">${o.opts(r).map(([a,b])=>`<option value="${esc(a)}"${String(a)==String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ else if(type=='area')inp=`<textarea id="${id}" data-k="${k}" maxlength="${o.max||''}">${esc(v)}</textarea>`;
+ else if(type=='chips')inp=`<input id="${id}" data-chip="${k}" placeholder="${o.ph}"><div class="chips">${(r[k]||[]).map((c,i)=>`<span>${esc(c)}<button type="button" data-rm="${k}" data-i="${i}" aria-label="Quitar">×</button></span>`).join('')}</div>`;
+ else if(type=='doc'){const t=TD.find(x=>x[0]==r.id_tipo_documento);inp=`<input id="${id}" data-k="${k}" inputmode="numeric" value="${esc(v)}" placeholder="${t&&t[2]?t[2]+' dígitos':''}">`}
+ else inp=`<input id="${id}" data-k="${k}" type="${type=='number'?'number':type}" ${type=='number'?'step="0.01" min="0"':''} value="${esc(v)}">`;
+ return `<div class="f${o.w||type=='chips'?' w':''}"><label for="${id}">${l}${req}</label>${inp}<small><code>${col}</code>${o.hint?' · '+o.hint:''}</small><div class="err" id="e_${k}"></div></div>`;
+}
+function form(){
+ const e=E[cur];
+ $('#dt').textContent=(edit?'Editar ':'Nuevo ')+e.one;
+ $('#body').innerHTML=e.groups.map(([g,fs])=>`<fieldset><legend>${g}</legend><div class="grid">${fs.map(f=>field(f,draft)).join('')}</div></fieldset>`).join('');
+}
+function open(r){edit=r||null;draft=r?JSON.parse(JSON.stringify(r)):(cur=='cli'?{id_tipo_documento:1,tipo_cliente:'2',correos:[],direcciones:[]}:cur=='emp'?{id_rol:1}:{id_tipo_documento:2});form();$('#dlg').showModal()}
+function validate(){
+ const e=E[cur];let ok=true;
+ e.groups.flatMap(g=>g[1]).forEach(([k,l,type,o={}])=>{
+  let m='';const v=draft[k];
+  if(o.req&&(v===undefined||v===''))m='Obligatorio';
+  if(!m&&type=='doc'&&v){const t=TD.find(x=>x[0]==draft.id_tipo_documento);if(t&&t[2]&&!new RegExp('^\\d{'+t[2]+'}$').test(v))m=`Un ${t[1]} tiene ${t[2]} dígitos`}
+  if(!m&&type=='email'&&v&&!/^\S+@\S+\.\S+$/.test(v))m='Correo no válido';
+  if(!m&&k=='numero_documento'&&cur=='emp'&&v&&e.rows.some(r=>r.numero_documento==v&&r!==edit))m='Ya existe un empleado con ese documento';
+  const el=$('#e_'+k);if(el)el.textContent=m;if(m)ok=false;
+ });
+ return ok;
+}
+function view(r){
+ viewing=r;const e=E[cur];
+ $('#vt').textContent=e.cols[0][1](r);
+ const kv=e.groups.flatMap(g=>g[1]).map(([k,l,type,o={}])=>{let v=r[k];if(type=='select')v=lbl(o.opts(r),v);if(type=='chips')v=(v||[]).join(', ');return v===''||v==null?'':`<dt>${l}</dt><dd>${esc(v)}</dd>`}).join('');
+ const hist=cur=='pro'?'Historial de compras':'Ventas';
+ $('#vbody').innerHTML=`<div class="det"><div class="card" style="padding:16px"><dl class="kv">${kv}</dl></div><div class="card"><div style="padding:12px 16px;font-weight:600;border-bottom:1px solid var(--line)">${hist}</div><div class="empty">Se llenará cuando migremos el módulo de ${cur=='pro'?'compras':'ventas'}.</div></div></div>`;
+ $('#vdel').textContent=r.activo?'Eliminar':'Restaurar';
+ $('#dv').showModal();
+}
+function catsDraw(){
+ $('#cp').innerHTML='<option value="">Ninguna (categoría principal)</option>'+cats.filter(c=>!c.p).map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');
+ $('#ctbl').innerHTML='<thead><tr><th>Categoría</th><th>Pertenece a</th></tr></thead><tbody>'+cats.map(c=>`<tr><td>${esc(c.n)}</td><td>${esc((cats.find(x=>x.id==c.p)||{}).n||'—')}</td></tr>`).join('')+'</tbody>';
+}
+
+$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;cur=b.dataset.k;tabs();list()});
+$('#q').addEventListener('input',list);$('#est').addEventListener('change',list);
+$('#nuevo').addEventListener('click',()=>open());
+$('#tbl').addEventListener('click',ev=>{const a=ev.target.closest('a[data-id]');if(a)view(E[cur].rows.find(r=>r[E[cur].pk]==a.dataset.id))});
+$('#tbl').addEventListener('keydown',ev=>{if(ev.key=='Enter')ev.target.click()});
+$('#cancel').addEventListener('click',()=>$('#dlg').close());
+$('#body').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k)draft[k]=ev.target.value});
+$('#body').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(k=='id_tipo_documento'||k=='id_categoria_cliente'){if(k=='id_categoria_cliente')draft.id_subcategoria_cliente='';form()}});
+$('#body').addEventListener('keydown',ev=>{const k=ev.target.dataset.chip;if(k&&ev.key=='Enter'){ev.preventDefault();const v=ev.target.value.trim();if(v&&!draft[k].includes(v))draft[k].push(v);form();$('#f_'+k).focus()}});
+$('#body').addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(b){draft[b.dataset.rm].splice(+b.dataset.i,1);form()}});
+$('#frm').addEventListener('submit',ev=>{
+ ev.preventDefault();if(!validate())return;
+ const e=E[cur];
+ if(edit)Object.assign(edit,draft);else{draft[e.pk]=Math.max(0,...e.rows.map(r=>r[e.pk]))+1;draft.activo=true;e.rows.unshift(draft)}
+ $('#dlg').close();list();toast(edit?'Cambios guardados':'Registro creado');
+});
+$('#vclose').addEventListener('click',()=>$('#dv').close());
+$('#vedit').addEventListener('click',()=>{$('#dv').close();open(viewing)});
+$('#vdel').addEventListener('click',()=>{viewing.activo=!viewing.activo;$('#dv').close();list();toast(viewing.activo?'Restaurado':'Movido a Eliminados (activo = false)')});
+$('#cats').addEventListener('click',()=>{catsDraw();$('#dc').showModal()});
+$('#cclose').addEventListener('click',()=>$('#dc').close());
+$('#cadd').addEventListener('click',()=>{const n=$('#cn').value.trim();if(!n)return;cats.push({id:Math.max(...cats.map(c=>c.id))+1,n,p:+$('#cp').value||null});$('#cn').value='';catsDraw()});
+
+tabs();list();
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

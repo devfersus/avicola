@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Producción NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de producción de una fábrica de alimento balanceado: lista de lotes, detalle por pasos con materia prima usada, merma, productos procesados y reparto de costo, y formulario de nuevo lote. Cada campo muestra la columna PostgreSQL a la que corresponde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.flow{display:grid;gap:10px}.flow div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:2px 10px;font-size:14px}.flow b{grid-row:span 2}.flow code{font-size:13px;color:var(--acc2)}
+nav button:disabled{opacity:.4;cursor:default}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de producción · revisión del modelo</span></header>
+<main>
+<h1>Producción</h1>
+<p class="sub">Datos de ejemplo tomados de tus lotes. En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+
+<div class="top">
+  <div class="card pad"><div class="note" style="margin:0">Producido en la lista</div><div class="big" id="kprod"></div><div class="note">Suma de <span class="cd">lote_produccion.cantidad</span> (kg) de los lotes finalizados</div></div>
+  <div class="card pad"><h3>Cómo se mueve el stock</h3><div class="flow" id="flow"></div></div>
+</div>
+
+<div class="bar"><input id="q" placeholder="Buscar lote o descripción" aria-label="Buscar lote"><select id="fe" aria-label="Estado"><option value="">Todos</option><option>EN PROCESO</option><option>FINALIZADO</option><option>DESECHADO</option><option value="X">Eliminados</option></select><button class="btn p" id="b-new">Nuevo lote</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Lote<small>numero_lote</small></th><th>Fecha<small>fecha_produccion</small></th><th class="n">Cantidad<small>cantidad</small></th><th>Descripción<small>descripcion</small></th><th>F. término<small>fecha_termino</small></th><th>Estado<small>estado</small></th>
+</tr></thead><tbody id="tl"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_lote_produccion</span>. "Eliminados" = <span class="cd">fecha_eliminacion IS NOT NULL</span>.</p>
+
+
+<p class="note">"Peso planta" y <span class="cd">numero_animales</span> (str_animal_numbers del JSON) son de la plantilla de Negosy para plantas de pollos. NUTRINOR no los usa; quedan opcionales.</p>
+</main>
+
+<dialog id="p-lote" class="pop lg"><div class="pop-h"><h2 id="lh"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+<div class="cols">
+  <div class="card pad"><h3>Datos del lote <small class="cd">lote_produccion</small></h3><div class="grid" id="linfo"></div>
+    <div class="bar" style="margin:14px 0 0"><button class="btn" data-toast>Imprimir</button><button class="btn" data-toast>Editar</button><button class="btn" data-toast>Procesar</button><button class="btn" data-toast>Finalizar</button><button class="btn" data-toast>Desechar</button><button class="btn" data-toast>Eliminar</button></div>
+    <div class="note">Procesar → <span class="cd">fn_paso_repartir_costo()</span> · Finalizar → <span class="cd">fn_lote_finalizar()</span> · Desechar → <span class="cd">fn_lote_desechar()</span> · Eliminar → <span class="cd">fn_lote_eliminar()</span> (devuelve todo en kardex).</div></div>
+  <div class="card pad"><h3>Costo por paso</h3><div class="bars" id="cbars"></div><div class="note">Vista <span class="cd">v_paso_produccion</span>: la merma del paso 1 se pierde y no pasa al producto.</div></div>
+</div>
+
+<nav role="tablist" style="margin-top:20px" id="pasos"></nav>
+<div class="card pad"><div class="f"><label>Descripción</label><div id="pdesc"></div><code>paso_produccion.descripcion</code></div></div>
+<h3 style="margin-top:18px">Materia prima usada <small class="cd">paso_materia_prima</small></h3>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Producto<small>id_producto</small></th><th>Und.<small>id_unidad_medida</small></th><th class="n">Cantidad actual<small>cantidad_actual</small></th><th class="n">Usado<small>cantidad_usada</small></th><th class="n">Merma<small>merma</small></th><th class="n">Restante<small>cantidad_restante</small></th><th>Almacén<small>id_almacen</small></th>
+</tr></thead><tbody id="tmp"></tbody></table></div>
+<p class="note" id="mpnote"></p>
+<h3 style="margin-top:18px">Insumos usados <small class="cd">paso_insumo</small></h3>
+<div class="card pad note" style="margin:0">Vacío en todos los lotes de NUTRINOR. Se deja la tabla para envases o etiquetas: salen del almacén al registrarse.</div>
+<h3 style="margin-top:18px">Productos procesados <small class="cd">paso_producto_procesado</small></h3>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Producto<small>id_producto</small></th><th class="n">Cantidad producida<small>cantidad_producida</small></th><th class="n">Precio de compra<small>precio_compra</small></th><th class="n">Costo unitario<small>costo_unitario</small></th><th class="n">Costo<small>costo</small></th><th>Almacén destino<small>id_almacen_destino</small></th>
+</tr></thead><tbody id="tpp"></tbody></table></div>
+<p class="note" id="ppnote"></p>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-new" class="pop lg"><div class="pop-h"><h2>Nuevo lote <small class="cd">lote_produccion</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b" id="fnew"><div class="grid" id="fl"></div>
+  <h3 style="margin-top:16px">Materia prima</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Producto<small>id_producto</small></th><th>Ubicación<small>id_almacen</small></th><th>U.M.<small>id_unidad_medida</small></th><th class="n">Stock actual<small>stock_almacen.cantidad</small></th><th class="n">Cantidad comprada<small>cantidad_actual</small></th><th class="n">Peso planta<small>peso_planta</small></th><th class="n">Merma<small>merma</small></th></tr></thead><tbody id="tfm"></tbody></table></div>
+  <div class="note">Al guardar, cada fila inserta una salida en <span class="cd">kardex</span> (origen PRODUCCION) desde su ubicación y guarda el <span class="cd">costo_promedio</span> del producto en <span class="cd">costo_unitario</span>.</div>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+<div class="toast" id="toast">Vista previa: nada se guarda.</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=(n,d=2)=>'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const N=(n,d=2)=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AL={1:'TIENDA',3:'INSUMOS',4:'ALMACEN GENERAL'};
+const L=[['95','09-09-2026',1000,'engorde granja','09-09-2026','FINALIZADO'],['94','09-09-2026',600,'','09-09-2026','FINALIZADO'],['93','08-09-2026',100,'concentrado','08-09-2026','FINALIZADO'],['92','05-09-2026',100,'INICIO GRANJA','05-09-2026','FINALIZADO'],['90','05-09-2026',1050,'crecimiento y engorde nutririco','05-09-2026','FINALIZADO'],['89','04-09-2026',300,'concentrado','04-09-2026','FINALIZADO'],['88','04-09-2026',1050,'engorde linea y crecimiento linea','04-09-2026','FINALIZADO'],['87','29-08-2026',500,'ENGORDE GRANJA','29-08-2026','FINALIZADO'],['96','11-12-2026',500,'postura (ejemplo)','','EN PROCESO']];
+// materias primas del lote 95: [producto, und, cantidad, merma, costo unitario]
+const MP95=[['ACEITE DE SOYA','KGM',20,0,7.2],['AFRECHO X 40 KG','KGM',25,0,1.05],['AVELUZ X 20 KG','KGM',1.3,0,28],['BICARBONATO DE SODIO','KGM',2.5,0,3],['CALCIO FINO X 50 KG','KGM',10.6,0,0.6],['COLINA X 25 KG','KGM',1,0,6.5],['LISINA X 25 KG','KGM',2.3,0,8.2],['MAIZ IMPORTADO X 40 KG','KGM',188.3,0,1.35],['MAIZ INTEGRAL X 50 KG','KGM',450,0,1.3],['METIONINA X 25 KG','KGM',1.8,0,17],['MINAZEL (SECUESTRANTE) X 25 KG','KGM',5,4.5,6],['PHOSBIC X 25 KG','KGM',6.5,0,4.2],['POLVILLO X 40','KGM',20,0,1.25],['PREMEZCLA DE AVES','KGM',1,0,15],['SAL X 50 KG','UND',4.7,0,0.9],['SOYA INTEGRAL X 40 KG','KGM',10,0,2.6],['TORTA DE SOYA X 50 KG','KGM',254,0,2.0866],['ZIN BATRICINA (PROMOTOR DE CRECIMIENTO) X 25 KG','KGM',0.5,0,19]];
+const PP={'95':[['ENGORDE CONC DE GRANJA X 50 KG',1000,1.6208]],'90':[['CRECIMIENTO CONC. NUTRIRICO X 40 KG',560,1.355],['ENGORDE CONC NUTRIRICO X 40 KG',480,1.3575]]};
+const MP90=MP95.map(r=>[r[0],r[1],+(r[2]*1.05).toFixed(2),r[3],r[4]*0.58]);
+let lote='95',paso=1;
+const toast=()=>{const t=$('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)};
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=toast);
+$('b-new').onclick=()=>Pop.open('p-new');
+
+$('kprod').textContent=N(L.filter(l=>l[5]=='FINALIZADO').reduce((a,l)=>a+l[2],0),0)+' kg';
+$('flow').innerHTML=[['Paso 1','Las materias primas salen de su almacén','kardex S · PRODUCCION'],['Paso 2','Se usan y se reparte el costo entre productos','fn_paso_repartir_costo()'],['Paso 3','El alimento entra al almacén destino','kardex E · PRODUCCION']].map((s,i)=>`<div><b>${s[0]}</b><span>${s[1]}</span><code>${s[2]}</code></div>`).join('');
+
+function lista(){
+  const q=$('q').value.toLowerCase(),e=$('fe').value;
+  $('tl').innerHTML=L.filter(l=>(l[0]+' '+l[3]).toLowerCase().includes(q)&&(!e||l[5]==e)).map(l=>`<tr><td><a data-l="${l[0]}">${l[0]}</a></td><td>${l[1]}</td><td class="n">${N(l[2])}</td><td>${esc(l[3])}</td><td>${l[4]||'—'}</td><td><span class="tag ${l[5]=='EN PROCESO'?'aj':''}">${l[5]}</span></td></tr>`).join('')||'<tr><td colspan="6">Sin lotes</td></tr>';
+  $('tl').querySelectorAll('a[data-l]').forEach(a=>a.onclick=()=>{lote=a.dataset.l;paso=1;det();Pop.open('p-lote')});
+}
+$('q').oninput=lista;$('fe').onchange=lista;
+function datos(){const mp=lote=='90'?MP90:MP95;const pp=PP[lote]||[[ 'PRODUCTO DEL LOTE '+lote,L.find(l=>l[0]==lote)[2],1.5]];return {mp,pp}}
+function costos(){const {mp}=datos();const bruto=mp.reduce((a,r)=>a+r[2]*r[4],0),merma=mp.reduce((a,r)=>a+r[3]*r[4],0);return {bruto,merma,neto:bruto-merma}}
+function det(){
+  const l=L.find(x=>x[0]==lote);const enp=l[5]=='EN PROCESO';
+  $('lh').textContent='Lote '+l[0];
+  $('linfo').innerHTML=[['Nro lote','numero_lote',l[0]],['Fecha inicio','fecha_inicio',l[1]+' 05:09 PM'],['Fecha término','fecha_termino',l[4]?l[4]+' 05:11 PM':'—'],['Cantidad','cantidad',N(l[2])],['Estado','estado',l[5]],['Paso actual','paso_actual',enp?'1':'3'],['Observación','descripcion',l[3]||'—']].map(i=>`<div class="f"><label>${i[0]}</label><div>${esc(i[2])}</div><code>${i[1]}</code></div>`).join('');
+  const c=costos();const mx=c.bruto||1;
+  $('cbars').innerHTML=`<div><span>Paso 1 materia prima</span><i style="width:100%"></i><b>${S(c.bruto,4)}</b></div><div><span>Merma perdida</span><i class="e" style="width:${c.merma/mx*100}%"></i><b>${S(c.merma,4)}</b></div><div><span>Paso 2 costo total</span><i style="width:${c.neto/mx*100}%"></i><b>${S(c.neto,4)}</b></div>`;
+  const nmax=enp?1:3;
+  $('pasos').innerHTML=[1,2,3].map(n=>`<button role="tab" aria-selected="${n==paso}" data-p="${n}"${n>nmax?' disabled':''}>Paso ${n}</button>`).join('');
+  $('pasos').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{paso=+b.dataset.p;det()});
+  pasoView();lista();
+}
+function pasoView(){
+  const {mp,pp}=datos();const c=costos();
+  $('pdesc').textContent=['Inicio de procesamiento','Paso 2 del proceso de producción','Paso 3 término del proceso de producción'][paso-1];
+  let rows;
+  if(paso==1)rows=mp.map(r=>[r[0],r[1],r[2],0,r[3],r[2]-r[3],'INSUMOS']);
+  else if(paso==2)rows=mp.map(r=>[r[0],r[1],r[2]-r[3],r[2]-r[3],0,0,'']);
+  else rows=pp.map(p=>[p[0],'KGM',p[1],p[1],0,0,'ALMACEN GENERAL']);
+  $('tmp').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td class="n">${N(r[2])}</td><td class="n">${N(r[3])}</td><td class="n ${r[4]?'out':''}">${N(r[4])}</td><td class="n">${N(r[5])}</td><td>${r[6]}</td></tr>`).join('');
+  $('mpnote').innerHTML=paso==1?`Costo materia prima <b>${S(c.bruto,4)}</b> = Σ <span class="cd">costo</span>. En el paso 1, <span class="cd">id_almacen</span> es la ubicación de donde salió.`:paso==2?`Costo materia prima <b>${S(c.neto,4)}</b> · Costo total del paso <b>${S(c.neto,4)}</b> (<span class="cd">fn_paso_costo()</span>).`:'En el paso 3 la línea es el producto terminado y <span class="cd">id_almacen</span> es su almacén destino.';
+  const base=pp.reduce((a,p)=>a+p[1]*p[2],0);
+  $('tpp').innerHTML=paso==2?pp.map(p=>{const co=c.neto*p[1]*p[2]/base;return `<tr><td>${esc(p[0])}</td><td class="n">${N(p[1])} KGM</td><td class="n">${S(p[2],4)}</td><td class="n">${S(co/p[1],4)}</td><td class="n">${S(co,3)}</td><td>ALMACEN GENERAL</td></tr>`}).join(''):'<tr><td colspan="6">Los productos procesados se registran en el paso 2.</td></tr>';
+  $('ppnote').innerHTML=paso==2?'El costo del paso se reparte según <span class="cd">cantidad_producida × precio_compra</span>, igual que Negosy (lote 90: S/ 1.0989 y S/ 1.1039 por kg).':'';
+}
+const fld=(l,c,inp,o={})=>`<div class="f${o.w?' w':''}"><label>${l}${o.r?' <i>*</i>':''}</label>${inp}<code>${c}</code></div>`;
+$('fl').innerHTML=[fld('Nro lote','numero_lote','<input value="96">',{r:1}),fld('Cantidad','cantidad','<input inputmode="decimal" value="500">',{r:1}),fld('Fecha producción','fecha_produccion','<input type="date">',{r:1}),fld('Descripción','descripcion','<textarea>postura</textarea>',{w:1})].join('');
+$('tfm').innerHTML=[['MAIZ INTEGRAL X 50 KG',3,'KGM',1250,300,'',0],['TORTA DE SOYA X 50 KG',3,'KGM',610,120,'',0],['CALCIO FINO X 50 KG',3,'KGM',431.5,45,'',0.5]].map(r=>`<tr><td>${r[0]}</td><td>${AL[r[1]]}</td><td>${r[2]}</td><td class="n">${N(r[3])}</td><td class="n">${N(r[4])}</td><td class="n">${r[5]||'—'}</td><td class="n">${N(r[6])}</td></tr>`).join('');
+det();
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

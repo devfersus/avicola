@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema NUTRINOR</title>
+<meta name="claude:search" content="Prototipo unificado del sistema web de una fábrica de alimento balanceado: menú lateral con módulos y submódulos (contactos, bancos, inventario, almacén, producción, ventas, caja, compras) y mapa de cómo se unen. Cada campo muestra su columna PostgreSQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;display:grid;grid-template-columns:260px minmax(0,1fr);height:100dvh;overflow:hidden}
+aside{background:#16181b;color:#d9dce0;overflow-y:auto;display:flex;flex-direction:column}
+.brand{display:flex;gap:10px;align-items:center;padding:18px 18px 14px;border-bottom:1px solid #2a2d31}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);flex:none}
+.brand b{font-size:17px;font-weight:600;color:#fff}.brand span{display:block;font-size:12px;color:#8d939b}
+nav{padding:10px 8px 24px}
+.mod{margin-bottom:2px}
+.mod>button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:500;min-height:44px}
+.mod>button:hover{background:#22252a}
+.mod>button:focus-visible,.sub a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mod>button small{color:#7d838b;font-weight:400;font-size:12px}
+.mod.on>button{background:#22252a;color:#fff}
+.sub{display:none;padding:2px 0 6px 14px}
+.mod.open .sub{display:block}
+.sub a{display:flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:6px;color:#b7bcc2;text-decoration:none;font-size:14px;border-left:2px solid #2a2d31}
+.sub a:hover{color:#fff;background:#1e2125}
+.sub a[aria-current=page]{color:#fff;border-left-color:var(--acc);background:#1e2125}
+.main{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.top{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line);min-height:56px}
+.top .crumb{font-size:15px;color:var(--mut)}.top .crumb b{color:var(--ink);font-weight:600}
+#menu{display:none;font:500 15px Geist,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+iframe{width:100%;height:100%;border:0;background:var(--bg)}
+#home{overflow-y:auto;padding:26px max(3vw,16px) 48px}
+#home h1{font-size:clamp(30px,4.5vw,42px);line-height:1.05;margin:0 0 6px;font-weight:600}
+.lead{color:var(--mut);margin:0 0 22px;max-width:70ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px;margin-bottom:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{margin:0 0 4px;font-size:18px;font-weight:600}
+.card p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.card .links{display:flex;flex-wrap:wrap;gap:6px}
+.card .links a{font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:var(--soft)}
+.card .links a:hover{border-color:var(--acc)}
+.card code,.flow code{font-size:12.5px;color:var(--acc2)}
+h2{font-size:22px;margin:6px 0 12px;font-weight:600}
+.flow{display:grid;gap:10px;max-width:980px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 14px;font-size:14px}
+.flow b{font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:22px;margin:0 0 24px}
+.stats div b{display:block;font-size:30px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}.stats div span{color:var(--mut);font-size:14px}
+@media(max-width:860px){body{grid-template-columns:1fr}aside{position:fixed;inset:0 auto 0 0;width:min(290px,86vw);z-index:5;transform:translateX(-100%);transition:transform .2s}body.nav aside{transform:none}#menu{display:inline-block}.flow div{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<aside aria-label="Módulos">
+  <div class="brand"><div class="dot"></div><div><b>NUTRINOR S.A.C.</b><span>Sistema web · prototipo</span></div></div>
+  <nav id="nav"></nav>
+</aside>
+<div class="main">
+  <div class="top"><button id="menu" aria-label="Abrir menú">☰ Menú</button><div class="crumb" id="crumb"><b>Inicio</b></div></div>
+  <div id="view">
+    <div id="home">
+      <h1>Sistema NUTRINOR</h1>
+      <p class="lead">Los 8 módulos revisados en Negosy, unidos en un solo sistema sobre una sola base PostgreSQL. Elige un módulo y un submódulo en el menú. Cada pantalla muestra en naranja la tabla y columna de cada dato. Nada se guarda.</p>
+      <div class="stats"><div><b>9</b><span>módulos</span></div><div><b>86</b><span>tablas</span></div><div><b>41</b><span>vistas</span></div><div><b>71</b><span>funciones</span></div><div><b>30</b><span>triggers</span></div></div>
+      <div class="cards" id="cards"></div>
+      <h2>Cómo se unen los módulos</h2>
+      <div class="flow" id="flow"></div>
+    </div>
+  </div>
+</div>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// módulo, archivo, descripción, tablas, [submódulo = texto exacto de su pestaña]
+const M=[
+ ['Contactos','contactos','Clientes, empleados y proveedores.','cliente · empleado · proveedor',['Clientes','Empleados','Proveedores']],
+ ['Inventario','inventario','Productos, precios, unidades, kardex y costo promedio.','producto · kardex · stock_almacen',['Productos','Variantes','Categorías','Descuentos','Unidades de medida']],
+ ['Almacén','almacen','Entradas, salidas, traslados y toma de inventario.','movimiento_inventario · toma_inventario',['Entradas','Salidas','Almacén','Traslados','Toma de inventario','Solicitud de traslado']],
+ ['Bancos','bancos','Cuentas, movimientos, transferencias y conciliaciones.','cuenta_financiera · movimiento_financiero',['Cuentas','Catálogos']],
+ ['Producción','produccion','Lotes de alimento en 3 pasos con reparto de costo.','lote_produccion · paso_produccion',[]],
+ ['Ventas','ventas','Ventas, proformas, análisis y gestor de precios.','venta · detalle_venta · proforma',['Ventas','Proforma','Análisis','Gestor de precios']],
+ ['Caja','caja','Apertura y cierre por usuario, cobros, ingresos y gastos.','caja · movimiento_financiero',['Apertura de caja','Cobros','Ingresos','Gastos']],
+ ['Compras','compras','Compras, créditos, cuentas por pagar, órdenes y abastecimiento.','compra · pago_compra · orden_compra',['Compras','Créditos','Cuenta por pagar','Orden de compra','Abastecimiento']]
+];
+const nav=document.getElementById('nav'),view=document.getElementById('view'),home=document.getElementById('home'),crumb=document.getElementById('crumb');
+nav.innerHTML=`<div class="mod on" data-m="inicio"><button data-go="inicio">Inicio <small>mapa</small></button></div>`+M.map(m=>`<div class="mod" data-m="${m[1]}"><button aria-expanded="false" data-go="${m[1]}">${esc(m[0])} <small>${m[4].length||1}</small></button><div class="sub">${(m[4].length?m[4]:[m[0]]).map(s=>`<a href="#${m[1]}/${encodeURIComponent(s)}" data-m="${m[1]}" data-s="${esc(s)}">${esc(s)}</a>`).join('')}</div></div>`).join('');
+document.getElementById('cards').innerHTML=M.map(m=>`<div class="card"><h3>${esc(m[0])}</h3><p>${esc(m[2])}</p><p><code>${esc(m[3])}</code></p><div class="links">${(m[4].length?m[4]:[m[0]]).map(s=>`<a href="#${m[1]}/${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div></div>`).join('');
+document.getElementById('flow').innerHTML=[
+ ['Stock','Compras, ventas, almacén y producción solo insertan en el kardex; el trigger calcula el costo promedio y el stock por almacén.','kardex · fn_kardex_registrar'],
+ ['Dinero','Cobros, gastos, pagos de compras, transferencias y cierres de caja son filas de un mismo libro.','movimiento_financiero'],
+ ['Venta','Se emite (numera y saca stock) y se cobra en la caja abierta del usuario o en una cuenta.','fn_venta_emitir · fn_venta_registrar_pago'],
+ ['Compra','Se registra (stock con costo + flete, historial de precio por proveedor) y se paga con un gasto que puede cubrir varias compras.','fn_compra_registrar · pago_compra'],
+ ['Caja','Se abre con la caja chica inicial y al cerrar deposita el efectivo en CAJA GENERAL; la diferencia va a sobrantes o faltantes.','fn_caja_abrir · fn_caja_cerrar'],
+ ['Producción','Las materias primas salen del kardex y los productos procesados entran con el costo repartido.','lote_produccion · fn_lote_finalizar'],
+ ['Abastecimiento','Con las salidas del kardex calcula el déficit y genera la orden de compra.','fn_abastecimiento · orden_compra']
+].map(f=>`<div><b>${f[0]}</b><span>${f[1]}<br><code>${f[2]}</code></span></div>`).join('');
+
+let frame=null,cur='';
+const route=()=>{
+  const [m,s]=location.hash.slice(1).split('/');const mod=M.find(x=>x[1]===m);
+  document.querySelectorAll('.mod').forEach(d=>{const on=d.dataset.m===(mod?m:'inicio');d.classList.toggle('on',on);if(mod&&on)d.classList.add('open');d.querySelector('button').setAttribute('aria-expanded',d.classList.contains('open'));});
+  document.querySelectorAll('.sub a').forEach(a=>{if(a.getAttribute('href')===location.hash)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.body.classList.remove('nav');
+  if(!mod){home.hidden=false;if(frame)frame.hidden=true;crumb.innerHTML='<b>Inicio</b>';cur='';return;}
+  const sub=s?decodeURIComponent(s):'';
+  crumb.innerHTML=`${esc(mod[0])}${sub&&sub!==mod[0]?' / <b>'+esc(sub)+'</b>':''}`;
+  home.hidden=true;
+  if(!frame){frame=document.createElement('iframe');frame.title='Módulo';view.appendChild(frame);}
+  frame.hidden=false;
+  const src=`modulos/${m}.html#tab=${encodeURIComponent(sub)}`;
+  if(cur===m){frame.contentWindow.location.hash='tab='+encodeURIComponent(sub);}
+  else{frame.src=src;cur=m;}
+  frame.title=mod[0];
+};
+nav.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;
+  if(b.dataset.go==='inicio'){location.hash='';route();return;}
+  const d=b.parentElement;d.classList.toggle('open');b.setAttribute('aria-expanded',d.classList.contains('open'));
+  if(!location.hash.startsWith('#'+b.dataset.go+'/')){const a=d.querySelector('.sub a');if(a)location.hash=a.getAttribute('href').slice(1);}});
+addEventListener('hashchange',route);
+document.getElementById('menu').onclick=()=>document.body.classList.toggle('nav');
+route();
+}
+</script>
+</body>
+</html>

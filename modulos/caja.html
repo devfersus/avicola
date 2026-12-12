@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de caja (tesorería) de una fábrica de alimento balanceado: apertura y cierre de caja chica, reporte de caja por usuario, cobros con amortización, ingresos y gastos. Cada campo muestra la columna PostgreSQL a la que corresponde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+<style>.flow{display:grid;gap:10px}.flow div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;font-size:14px}.flow b{grid-row:span 2}.flow code{font-size:13px;color:var(--acc2)}section[hidden]{display:none}</style></head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de caja · revisión del modelo</span></header>
+<main>
+<h1>Tesorería</h1>
+<p class="sub">Datos de ejemplo tomados de tu caja (incluye el reporte real de la caja 918 de Alejandro ventas, 11-12-2026). En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+
+<nav role="tablist" id="tabs">
+  <button role="tab" data-t="apertura" aria-selected="true">Apertura de caja</button>
+  <button role="tab" data-t="cobros">Cobros</button>
+  <button role="tab" data-t="ingresos">Ingresos</button>
+  <button role="tab" data-t="gastos">Gastos</button>
+</nav>
+
+<section data-s="apertura">
+<div class="card pad" style="margin-bottom:14px"><h3>Caja del día 08 Dic. 2026 3:06 pm <small class="cd">caja.fecha_apertura</small></h3>
+  <div class="bar" style="margin:10px 0 0"><button class="btn" id="b-edit">Editar Caja inicial</button><button class="btn" id="b-close">Cerrar caja</button><button class="btn" id="b-rep">Reporte de caja</button><button class="btn" id="b-tr">Transferir dinero</button></div>
+  <div class="note">Editar → <span class="cd">fn_caja_cambiar_monto_inicial()</span> (solo sin movimientos) · Cerrar → <span class="cd">fn_caja_cerrar()</span> · Transferir → <span class="cd">fn_caja_transferir()</span> · Abrir la siguiente → <span class="cd">fn_caja_abrir()</span>.</div>
+  <div class="card pad note" style="margin:12px 0 0;border-color:var(--acc)">La caja sigue abierta desde el 08-12-2026, por eso Ventas avisa "Debe cerrar la caja!". Es <span class="cd">v_caja_resumen.debe_cerrarse</span>.</div>
+</div>
+<div class="top">
+  <div class="card pad"><h3>Resumen de caja <small class="cd">v_caja_resumen</small></h3><div class="grid" id="res"></div></div>
+  <div class="card pad"><h3>Ventas por tipo de documento <small class="cd">v_caja_venta_tipo_documento</small></h3><div class="grid" id="vtd"></div>
+    <h3 style="margin-top:14px">Gastos de dinero <small class="cd">v_caja_gasto</small></h3><div class="note">Aún no hay gastos en esta caja.</div></div>
+</div>
+<h3 style="margin-top:18px">Resumen de ingresos por formas de pago <small class="cd">v_caja_forma_pago</small></h3>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Formas de pago<small>forma_pago</small></th><th class="n">Transacciones<small>transacciones</small></th><th class="n">Ingreso<small>ingreso</small></th><th class="n">Egreso<small>egreso</small></th><th class="n">Total<small>total</small></th>
+</tr></thead><tbody id="tfp"></tbody></table></div>
+<p class="note" id="fpn"></p>
+
+<div style="margin-top:16px">
+  <div class="card pad"><h3>Cómo se calcula el efectivo</h3><div class="flow" id="flow"></div></div>
+</div>
+
+
+<h2 style="margin:26px 0 6px;font-size:20px">Reporte de caja · caja 918 · Alejandro ventas · 11-12-2026</h2>
+<p class="note" style="margin-top:0">Copiado del PDF de Negosy (se muestran algunas filas del detalle).</p>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Comprobante<small>comprobante</small></th><th>Cliente / beneficiario<small>cliente_beneficiario</small></th><th>Concepto<small>concepto</small></th><th class="n">Efectivo<small>efectivo</small></th><th class="n">Visa<small>visa</small></th><th class="n">Cheque<small>cheque</small></th><th class="n">Depósito C.<small>deposito_cuenta</small></th><th class="n">Ingreso<small>ingreso</small></th><th class="n">Egresos<small>egreso</small></th>
+</tr></thead><tbody id="trd"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_caja_reporte_detalle</span>: movimientos de la caja chica (sin cuenta) y cobros con visa, cheque o depósito.</p>
+<h3 style="margin-top:16px">Otros movimientos <small class="cd">v_caja_reporte_otros</small></h3>
+<div class="card scroll"><table class="stack"><thead><tr><th>Comprobante<small>comprobante</small></th><th>Banco<small>banco</small></th><th>Cliente<small>cliente_beneficiario</small></th><th>Concepto<small>concepto</small></th><th class="n">Ingreso<small>ingreso</small></th><th class="n">Egreso<small>egreso</small></th></tr></thead><tbody id="tro"></tbody></table></div>
+<div class="cols" style="margin-top:16px">
+  <div class="card scroll"><table class="stack"><thead><tr><th>Nombre de cuenta<small>v_caja_reporte_cuenta.cuenta</small></th><th class="n">Ingreso<small>ingreso</small></th><th class="n">Egreso<small>egreso</small></th><th class="n">Total<small>total</small></th></tr></thead><tbody id="trc"></tbody></table></div>
+  <div class="card pad"><h3>Cierre <small class="cd">v_caja_reporte_resumen</small></h3><div class="grid" id="rcierre"></div></div>
+</div>
+<div class="card pad" style="margin-top:14px"><h3>Resumen <small class="cd">v_caja_reporte_resumen</small></h3><div class="grid" id="rres"></div>
+  <div class="note">Contado = cobros de ventas hechas en esta caja · Cobranza = cobros de ventas de otras cajas · Directo = otros ingresos (incluye el depósito del cierre en CAJA GENERAL) · Gastos = egresos (incluye el cierre) · Reembolsos = egresos ligados a una venta. Total = 100 + 1,791.20 + 0 + 1,127 − 1,137 − 0 = 1,881.20.</div></div>
+</section>
+
+<section data-s="cobros" hidden>
+<div class="bar"><input id="q" placeholder="Buscar comprobante o cliente" aria-label="Buscar cobro"><button class="btn" id="b-am">Acciones: Amortizar</button><button class="btn" data-toast>Acciones: Facturar</button><button class="btn" data-toast>Exportar: Cobros en PDF / Excel</button><label class="radio"><input type="checkbox" id="sf"> Ventas sin facturar</label><label class="radio"><input type="checkbox" id="vp"> Ventas pagadas</label></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Nro. de comprobante<small>numero_comprobante</small></th><th>Fecha<small>fecha</small></th><th>Cliente<small>cliente</small></th><th class="n">Total<small>total</small></th><th class="n">Amortizado<small>amortizado</small></th><th class="n">Restante<small>restante</small></th><th class="n">Facturado<small>facturado</small></th><th>Glosa<small>glosa</small></th>
+</tr></thead><tbody id="tco"></tbody></table></div>
+<p class="note" id="con"></p>
+<p class="note">Vista <span class="cd">v_cobro</span> sobre <span class="cd">venta</span>. Amortizado = <span class="cd">venta.monto_pagado</span>, que suma los ingresos con <span class="cd">movimiento_financiero.id_venta</span>. Facturado = boletas o facturas en <span class="cd">comprobante_venta</span>.</p>
+</section>
+
+<section data-s="ingresos" hidden>
+<div class="bar"><button class="btn p" data-pop="p-fin">Nuevo ingreso</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Nro. de ingreso<small>numero_recibo</small></th><th>Fecha<small>fecha</small></th><th>Comprobantes<small>id_venta → venta</small></th><th>Cliente<small>id_cliente</small></th><th>Descripción<small>descripcion</small></th><th>Método pago<small>id_metodo_pago</small></th><th class="n">Monto<small>monto</small></th>
+</tr></thead><tbody id="tin"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_caja_movimiento</span> (es_ingreso = true). Una venta puede tener dos ingresos: TK01-00032082 se pagó S/ 4.50 en efectivo y S/ 3.00 con Yape.</p>
+</section>
+
+<section data-s="gastos" hidden>
+<div class="bar"><button class="btn p" data-pop="p-gsf">Nuevo gasto</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Nro. de gasto<small>numero_recibo</small></th><th>Fecha<small>fecha</small></th><th>Cliente / Proveedor<small>id_cliente · id_proveedor</small></th><th>Descripción<small>descripcion</small></th><th>Método pago<small>id_metodo_pago</small></th><th class="n">Monto<small>monto</small></th>
+</tr></thead><tbody id="tgs"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_caja_movimiento</span> (es_ingreso = false). Recibos de egreso desde 001-00001204 (<span class="cd">seq_numero_recibo_egreso</span>).</p>
+</section>
+</main>
+
+<dialog id="p-caja" class="pop sm"><div class="pop-h"><h2 id="ph">Cerrar caja</h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="pf"></div><div class="note" id="pn"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Salir</button><button class="btn p" data-toast data-close>Aceptar</button></div></dialog>
+
+<dialog id="p-rep" class="pop lg"><div class="pop-h"><h2>Seleccionar tipo de reporte <small class="cd">v_caja_historial</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <div class="grid" id="repf"></div>
+  <div class="bar" style="margin:12px 0 0"><button class="btn" data-toast>Formato A4</button><button class="btn" data-toast>Formato Ticket Detalle</button><button class="btn" data-toast>Formato Ticket Resumen</button><button class="btn" data-toast>Reporte productos vendidos hoy</button><button class="btn" data-toast>Reporte productos vendidos ayer</button></div>
+  <div class="note">Productos vendidos hoy / ayer → <span class="cd">v_caja_producto_vendido</span>. "Solo hoy" filtra por <span class="cd">fecha = CURRENT_DATE</span>.</div>
+  <h3 style="margin-top:14px">Cierres de caja del 11-12-2026</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Caja<small>usuario</small></th><th>Apertura<small>fecha_apertura</small></th><th>Cierre<small>fecha_cierre</small></th><th>Ver reporte<small>id_caja</small></th></tr></thead><tbody id="thist"></tbody></table></div>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-am" class="pop"><div class="pop-h"><h2>Amortizar · Información de la venta <small class="cd">fn_cobro_amortizar()</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="amf"></div>
+  <div class="note">Marca una o varias ventas: el monto paga primero la más antigua y lo que sobra es el vuelto. Cada pago es un Recibo de ingreso en <span class="cd">movimiento_financiero</span> con <span class="cd">id_venta</span> y la caja abierta del usuario. Con Efectivo y sin cuenta, entra a la caja chica.</div></div>
+  <div class="pop-f"><button class="btn" data-close>Salir</button><button class="btn p" data-toast data-close>PAGAR</button></div></dialog>
+
+<dialog id="p-ind" class="pop lg"><div class="pop-h"><h2 id="indh">Detalle del ingreso 001-00035538 <small class="cd">v_caja_movimiento</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <div class="pop-a"><button class="btn" data-toast>Cancelar</button><button class="btn" data-toast>Imprimir</button><button class="btn" data-toast>Editar</button></div>
+  <div class="grid" id="ind"></div>
+  <div class="note">Cancelar = <span class="cd">eliminado = true</span> (pasa a "Eliminados"; si tiene venta, el trigger de ventas vuelve a calcular lo pagado).</div>
+  <h3 style="margin-top:14px">Pestaña Ventas <small class="cd">v_movimiento_venta</small></h3><div class="grid" id="inv"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-fin" class="pop"><div class="pop-h"><h2>Nuevo ingreso <small class="cd">movimiento_financiero</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="fin"></div>
+  <div class="note">El trigger <span class="cd">tg_movimiento_caja</span> le pone la caja abierta del usuario (<span class="cd">id_caja</span>) y el número de recibo.</div></div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-gsd" class="pop lg"><div class="pop-h"><h2 id="gsdh">Detalle del gasto 001-00001203 <small class="cd">v_caja_movimiento</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <div class="pop-a"><button class="btn" data-toast>Cancelar</button><button class="btn" data-toast>Imprimir</button><button class="btn" data-toast>Vincular a compra</button><button class="btn" data-toast>Editar</button></div>
+  <div class="grid" id="gsd"></div>
+  <div class="note">Pestaña Compras (Nro. de gasto, Razón social, Fecha, Total, Amortizado): "El movimiento no tiene compras vinculadas". Vincular a compra → <span class="cd">movimiento_financiero.id_compra</span> (la FK se cierra con el módulo de Compras).</div></div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-gsf" class="pop"><div class="pop-h"><h2>Nuevo gasto <small class="cd">movimiento_financiero</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="gsf"></div>
+  <div class="note">"Al escoger CAJA CHICA, la fecha a utilizar será la fecha de hoy sin excepción": el trigger fuerza <span class="cd">fecha = now()</span> cuando <span class="cd">id_cuenta</span> es NULL.</div></div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+<div class="toast" id="toast">Vista previa: nada se guarda.</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=(n,d=2)=>(n<0?'-':'')+'S/ '+Math.abs(Number(n)).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=(l,v,c,w)=>`<div class="f${w?' w':''}"><label>${esc(l)}</label><input readonly value="${esc(v)}" aria-label="${esc(l)}"><code>${esc(c)}</code></div>`;
+const toast=()=>{const t=$('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)};
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=toast);
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('section[data-s]').forEach(s=>s.hidden=s.dataset.s!==b.dataset.t);
+});
+
+// Apertura (valores de Negosy)
+$('res').innerHTML=F('Estado de caja','Caja abierta','caja.estado')+F('Caja anterior',S(4275),'caja.monto_anterior')+F('Caja inicial',S(4275),'caja.monto_inicial')+F('Dinero en caja',S(0),'fn_caja_efectivo(id_caja)');
+$('vtd').innerHTML=F('Ticket Interno · cantidad','8','cantidad')+F('Ticket Interno · total',S(4593.5),'total');
+const FP=[['Efectivo',1,0,4275],['Visa',0,0,0],['Cheque',0,0,0],['Deposito a cuenta',1,4275,30230],['Yape',0,0,0],['Plin',0,0,0]];
+$('tfp').innerHTML=FP.map(r=>`<tr><td data-l="Forma">${r[0]}</td><td class="n" data-l="Transacciones">${r[1]}</td><td class="n" data-l="Ingreso">${S(r[2])}</td><td class="n" data-l="Egreso">${S(r[3])}</td><td class="n" data-l="Total">${S(r[0]==='Efectivo'?0:r[2]-r[3])}</td></tr>`).join('');
+$('fpn').innerHTML='Total neto '+S(-25955)+' · Total en caja (solo efectivo) '+S(0)+'. En efectivo, Negosy suma la caja inicial: 4,275 + 0 − 4,275 = 0; por eso el total de esa fila es 0.';
+$('flow').innerHTML=[['Abrir','RI "Caja chica inicial" en la caja chica','movimiento_financiero (concepto 900, id_cuenta NULL)'],['+ Ingresos','Cobros e ingresos en efectivo sin cuenta','movimiento_financiero (id_caja, id_cuenta NULL)'],['− Egresos','Gastos y transferencias desde la caja chica','movimiento_financiero (id_caja, id_cuenta NULL)'],['= En caja','Lo que debería haber al cerrar','caja.monto_sistema'],['Cerrar','Se deposita en CAJA GENERAL','conceptos 901 / 902']].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span><code>${f[2]}</code></div>`).join('');
+
+const P={
+ close:['Cerrar caja',F('Dinero en caja (sistema)',S(0),'caja.monto_sistema')+F('Efectivo contado','0.00','caja.monto_contado')+F('Diferencia',S(0),'caja.diferencia (contado − sistema)')+F('Observación','','caja.observacion',1),'El efectivo de la caja chica se deposita en CAJA GENERAL (egreso 901 + ingreso 902). Si hay diferencia, va un ingreso a SOBRANTES DE DINERO o FALTANTES DE DINERO con <span class="cd">id_caja</span>. Lo contado pasa a ser la "Caja anterior" del siguiente turno.'],
+ edit:['Cambiar monto inicial de caja',F('Monto original',S(4275),'caja_cambio_monto.monto_original')+F('Nuevo monto','','caja_cambio_monto.nuevo_monto'),'Solo se permite si la caja no tiene movimientos, como avisa Negosy. Cada cambio queda en <span class="cd">caja_cambio_monto</span>.'],
+ tr:['Transferir dinero',F('Desde','CAJA CHICA','transferencia.id_caja (id_cuenta_origen NULL)')+F('Hacia','Banco de crédito (SOL)','transferencia.id_cuenta_destino')+F('Monto','','transferencia.monto_salida')+F('Glosa','','transferencia.glosa'),'Crea la transferencia de bancos (egreso 999 en caja con <span class="cd">id_caja</span>, ingreso 998 en destino). Si pide más que el efectivo disponible: "No tiene Efectivo para transferir".']};
+const panel=k=>{$('ph').textContent=P[k][0];$('pf').innerHTML=P[k][1];$('pn').innerHTML=P[k][2];};
+const pop=k=>{panel(k);Pop.open('p-caja')};
+$('b-close').onclick=()=>pop('close');$('b-edit').onclick=()=>pop('edit');$('b-tr').onclick=()=>pop('tr');
+panel('close');
+
+// Cobros (27 con saldo; se muestran 14)
+const CO=[['TK01-00031908','08-12-2026','FRANCISCA',573,0],['TK01-00031907','08-12-2026','ASUNCION',85,0],['TK01-00031906','08-12-2026','Celestino',211,0],['TK01-00031905','08-12-2026','HILARIO',530,0],['TK01-00031904','08-12-2026','RUMAY HUACCHA TOMASA',1004.5,0],['TK01-00031766','05-12-2026','FRANCISCA',2431,0],['TK01-00031324','29-11-2026','FLOR ELENA MENDOZA COTRINA',354,3],['TK01-00031362','28-11-2026','LUIS DE LA CRUZ GUARNIZ',5327,2000],['TK01-00031354','28-11-2026','KEILIN YOSELIN BACA CRUZADO',368,367.5],['TK01-00031122','21-11-2026','VILLA RODRIGUEZ HILDER JAVIER',1350,1198],['TK01-00030801','31-10-2026','CARRANZA PERALES ELENA',304.5,100],['TK01-00028465','18-09-2026','ALVA VILLA',1920,420],['TK01-00022399','25-05-2026','LUIS',2718,2436],['TK01-00015544','31-01-2026','LUIS',3394,2594],['TK01-00032085','11-12-2026','CLIENTE',139,139],['TK01-00032084','11-12-2026','CLIENTE',13.6,13.6]];
+function cobros(){
+  const q=$('q').value.toLowerCase(),vp=$('vp').checked;
+  const r=CO.filter(c=>(!q||(c[0]+c[2]).toLowerCase().includes(q))&&(vp?c[3]-c[4]===0:c[3]-c[4]>0));
+  $('tco').innerHTML=r.map(c=>`<tr><td data-l="Nro.">${c[0]}</td><td data-l="Fecha">${c[1]}</td><td data-l="Cliente">${esc(c[2])}</td><td class="n" data-l="Total">${S(c[3])}</td><td class="n" data-l="Amortizado">${S(c[4])}</td><td class="n" data-l="Restante">${S(c[3]-c[4])}</td><td class="n" data-l="Facturado">${S(0)}</td><td data-l="Glosa">—</td></tr>`).join('')||'<tr><td colspan="8" class="note">Sin ventas con ese filtro.</td></tr>';
+  $('con').textContent=vp?'Ventas ya pagadas (muestra).':'Se muestran '+r.length+' de las 27 ventas con saldo. En Negosy: "Registros: 27 Deuda total: S/20,503.00".';
+}
+['q','vp','sf'].forEach(i=>$(i).oninput=cobros);
+
+// Ingresos y gastos
+const IN=[['001-00035538','TK01-00032085','Yape',139],['001-00035537','TK01-00032084','Efectivo',13.6],['001-00035536','TK01-00032083','Efectivo',20],['001-00035535','TK01-00032082','Efectivo',4.5],['001-00035534','TK01-00032082','Yape',3],['001-00035533','TK01-00032081','Yape',48],['001-00035532','TK01-00032080','Yape',8.6],['001-00035531','TK01-00032079','Efectivo',6]];
+$('tin').innerHTML=IN.map(i=>`<tr><td data-l="Nro."><a data-in="${i[0]}">${i[0]}</a></td><td data-l="Fecha">11-12-2026</td><td data-l="Comprobante">${i[1]}</td><td data-l="Cliente">CLIENTE</td><td data-l="Descripción">PAGO POR LA VENTA ${i[1]}</td><td data-l="Método">${i[2]}</td><td class="n" data-l="Monto">${S(i[3])}</td></tr>`).join('');
+$('fin').innerHTML=F('Cliente','','id_cliente')+F('Concepto','Ventas','id_concepto')+F('Forma de pago *','Efectivo','id_metodo_pago')+F('Cuenta banco','CAJA GENERAL','id_cuenta')+F('Fecha','2026-12-12','fecha')+F('¿Vinculado a alguna venta?','No','id_venta')+F('Moneda *','SOL','id_moneda')+F('Monto de dinero *','','monto')+F('Tasa *','1','tipo_cambio')+F('Descripción','','descripcion')+F('Glosa','','glosa')+F('Adjuntar archivo','','archivo_adjunto');
+const GS=[['001-00001203','11-12-2026','—','se entrego a eduar - compra de canaletas',10],['001-00001202','08-12-2026','AGROINDUSTRIAS FLORIDA S.A.C.','Pago de la compra de comprobante',487.5],['001-00001201','08-12-2026','VITERI (MAIZ ENTERO)',', pago',5177.53],['001-00001200','08-12-2026','EMPORIO VIRGEN DE CHAPI S.A.C.',',',9947.5],['001-00001199','08-12-2026','EMPORIO VIRGEN DE CHAPI S.A.C.','923,',9795],['001-00001198','08-12-2026','VITERI (MAIZ ENTERO)',', pago total',4822.47],['001-00001197','05-12-2026','—','Pago de la compra de comprobante',29.7],['001-00001196','05-12-2026','MOLINORTE S.A.C.','Pago de la compra de comprobante',7447.64]];
+$('tgs').innerHTML=GS.map(g=>`<tr><td data-l="Nro."><a data-gs="${g[0]}">${g[0]}</a></td><td data-l="Fecha">${g[1]}</td><td data-l="Proveedor">${esc(g[2])}</td><td data-l="Descripción">${esc(g[3])}</td><td data-l="Método">Efectivo</td><td class="n" data-l="Monto">${S(g[4])}</td></tr>`).join('');
+cobros();
+document.querySelectorAll('[data-in]').forEach(a=>a.onclick=()=>{$('indh').innerHTML='Detalle del ingreso '+a.dataset.in+' <small class="cd">v_caja_movimiento</small>';Pop.open('p-ind')});
+document.querySelectorAll('[data-gs]').forEach(a=>a.onclick=()=>{$('gsdh').innerHTML='Detalle del gasto '+a.dataset.gs+' <small class="cd">v_caja_movimiento</small>';Pop.open('p-gsd')});
+
+// Reporte de caja
+$('b-rep').onclick=()=>Pop.open('p-rep');
+$('repf').innerHTML=`<div class="f"><label>Caja a mostrar</label><select aria-label="Caja a mostrar"><option>Alejandro ventas (Nutrinor2)</option><option selected>Cristhian Jaico (nutrinor)</option><option>Cristhian Jaico Cruz (nutrinorproduccion)</option><option>Maricarmen Jaico Cruz (nutrinorvent)</option></select><code>caja.id_usuario → usuario</code></div>`+F('Solo hoy','No','fecha = CURRENT_DATE')+F('Buscar cierre de caja por fecha','2026-12-11','v_caja_historial.fecha')+`<div class="f"><label>Tipo de impresión</label><select aria-label="Tipo de impresión"><option>Formato A4</option><option>Formato Ticket Detalle</option><option>Formato Ticket Resumen</option></select><code>formato del reporte</code></div>`;
+$('thist').innerHTML=`<tr><td data-l="Caja">Alejandro ventas</td><td data-l="Apertura">09:57:38 AM</td><td data-l="Cierre">10:17:54 PM</td><td data-l="Ver reporte"><a href="#trd" data-toast2>Caja 918 ↓</a></td></tr>`;
+const RD=[['RI [001-00035481]','','Caja chica inicial',100,100,0],['TK01-00032031','CLIENTE','VENTA',30.6,30.6,0],['TK01-00032037','CLIENTE','VENTA',168,168,0],['TK01-00032040','CLIENTE','VENTA',138,138,0],['RI [001-00035493]','CLIENTE','VENTA',1,1,0],['TK01-00032062','CLIENTE','VENTA',112,112,0],['RE [001-00001203]','','Varios',-10,0,10],['RI [001-00035535]','CLIENTE','VENTA',4.5,4.5,0],['TK01-00032084','CLIENTE','VENTA',13.6,13.6,0],['(cierre)','','INICIAL -> 100 VENTAS -> 1037 ... ENTREGADO -> 1145.7 SOBRANTES - 16.7 soles - monto desconocido - 2 soles - bolsa de migo',-1127,0,1127]];
+$('trd').innerHTML=RD.map(r=>`<tr><td data-l="Comprobante">${r[0]}</td><td data-l="Cliente">${r[1]||'—'}</td><td data-l="Concepto">${esc(r[2])}</td><td class="n" data-l="Efectivo">${S(r[3])}</td><td class="n" data-l="Visa"></td><td class="n" data-l="Cheque"></td><td class="n" data-l="Depósito"></td><td class="n" data-l="Ingreso">${S(r[4])}</td><td class="n" data-l="Egreso">${S(r[5])}</td></tr>`).join('')+`<tr><td colspan="3"><b>TOTAL</b></td><td class="n">${S(0)}</td><td class="n">${S(0)}</td><td class="n">${S(0)}</td><td class="n">${S(0)}</td><td class="n"><b>${S(1137)}</b></td><td class="n"><b>${S(1137)}</b></td></tr>`;
+const RO=[['TK01-00032035','Yape (SOL) - Yape','CLIENTE','Ventas',10],['TK01-00032058','Yape (SOL) - Yape','CLIENTE','Ventas',286],['TK01-00032071','Yape (SOL) - Yape','CLIENTE','Ventas',108],['TK01-00032085','Yape (SOL) - Yape','CLIENTE','Ventas',139],['(cierre)','CAJA GENERAL','','Depósito de cierre de caja',1127]];
+$('tro').innerHTML=RO.map(r=>`<tr><td data-l="Comprobante">${r[0]}</td><td data-l="Banco">${r[1]}</td><td data-l="Cliente">${r[2]||'—'}</td><td data-l="Concepto">${r[3]}</td><td class="n" data-l="Ingreso">${S(r[4])}</td><td class="n" data-l="Egreso">${S(0)}</td></tr>`).join('')+`<tr><td colspan="4"><b>Total en movimientos</b></td><td class="n"><b>${S(1881.2)}</b></td><td class="n">${S(0)}</td></tr>`;
+$('trc').innerHTML=[['CAJA GENERAL',1127,0,1127],['Yape (SOL)',754.2,0,754.2],['TOTAL EN BANCOS',1881.2,0,1881.2],['EFECTIVO',1137,1137,0]].map(r=>`<tr><td data-l="Cuenta">${r[0]}</td><td class="n" data-l="Ingreso">${S(r[1])}</td><td class="n" data-l="Egreso">${S(r[2])}</td><td class="n" data-l="Total">${S(r[3])}</td></tr>`).join('');
+$('rcierre').innerHTML=F('Monto de cierre',S(1145.7),'caja.monto_contado')+F('Monto en efectivo',S(1127),'caja.monto_sistema')+F('Diferencia de cierre',S(18.7),'caja.diferencia (sobrante)');
+$('rres').innerHTML=F('Caja inicial',S(100),'caja_inicial')+F('Contado',S(1791.2),'contado')+F('Cobranza',S(0),'cobranza')+F('Directo',S(1127),'directo')+F('Gastos',S(1137),'gastos')+F('Reembolsos',S(0),'reembolsos')+F('Total',S(1881.2),'caja_inicial + contado + cobranza + directo − gastos − reembolsos');
+document.querySelectorAll('[data-toast2]').forEach(a=>a.onclick=e=>{e.preventDefault();Pop.close('p-rep');$('trd').scrollIntoView({behavior:'smooth'})});
+
+// Amortizar
+$('b-am').onclick=()=>Pop.open('p-am');
+$('amf').innerHTML=F('Tipo de documento','Recibo de ingreso','tipo_recibo')+F('Serie','1','numero_recibo (001-…)')+F('Nombre o razón social','FRANCISCA','venta.id_cliente')+F('Dni o Ruc','12215154','cliente.numero_documento')+F('Dirección','','cliente.direccion')+F('Tipo de pago','Efectivo','p_id_metodo_pago')+F('Cuenta de banco','CAJA GENERAL','p_id_cuenta (NULL = caja chica)')+F('Monto a pagar','573.00','p_monto')+F('Observación','Pago por la venta …','p_observacion → glosa')+F('Tasa cambio','1.0000','tipo_cambio')+F('Total de venta',S(573),'Σ venta.total')+F('Total a pagar',S(573),'Σ venta.saldo_pendiente')+F('Vuelto',S(0),'o_vuelto');
+
+// Detalles de ingreso y gasto
+$('ind').innerHTML=F('Nro. de ingreso','001-00035538','numero')+F('Beneficiario','CLIENTE','cliente_proveedor')+F('Fecha','11 Dic. 2026 10:01 pm','fecha')+F('Concepto','Ventas','concepto')+F('Método de pago','Yape','metodo_pago')+F('Cuenta banco','Yape (SOL)','cuenta_banco')+F('Glosa','','glosa')+F('Archivo','No adjuntado','archivo_adjunto')+F('Usuario','Alejandro ventas','usuario')+F('Fecha creación','11 Dic. 2026 10:01 pm','fecha_creacion')+F('Descripción · Moneda · T.C. · Importe','PAGO POR LA VENTA … · SOL · 1.0000 · S/ 139.00','descripcion · monto',1);
+$('inv').innerHTML=F('Cliente','CLIENTE','cliente')+F('Documento','','documento')+F('Fecha','11 Dic. 2026 10:01 pm','fecha')+F('Monto',S(139),'monto')+F('Pagado',S(139),'pagado')+F('Restante',S(0),'restante');
+$('gsd').innerHTML=F('Nro. de gasto','001-00001203','numero')+F('Beneficiario','-','cliente_proveedor')+F('Fecha','11 Dic. 2026 8:22 pm','fecha')+F('Concepto','Varios','concepto')+F('Método de pago','Efectivo','metodo_pago')+F('Cuenta banco','- (caja chica)','cuenta_banco')+F('Descripción','se entrego a eduar - compra de canaletas','descripcion')+F('Usuario','Alejandro ventas','usuario')+F('Fecha creación','11 Dic. 2026 8:22 pm','fecha_creacion');
+$('gsf').innerHTML=F('Beneficiario','','id_proveedor')+F('Concepto','Alquiler de equipos y licencias','id_concepto')+F('Forma de pago *','Efectivo','id_metodo_pago')+F('Cuenta de banco *','CAJA CHICA','id_cuenta (NULL = caja chica)')+F('Fecha','2026-12-12','fecha')+F('¿Vinculado a compras?','No','id_compra')+F('Moneda','SOL','id_moneda')+F('Monto de dinero *','','monto')+F('Tasa','1','tipo_cambio')+F('Descripción','','descripcion')+F('Glosa','','glosa')+F('Adjuntar archivo','','archivo_adjunto');
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de compras de una fábrica de alimento balanceado: compras con stock al kardex, pagos y amortizaciones, créditos en letras, cuentas por pagar, órdenes de compra y abastecimiento. Cada campo muestra la columna PostgreSQL a la que corresponde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+<style>.flow{display:grid;gap:10px}.flow div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:2px 10px;font-size:14px}.flow b{grid-row:span 2}.flow code{font-size:13px;color:var(--acc2)}section[hidden]{display:none}</style></head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de compras · revisión del modelo</span></header>
+<main>
+<h1>Compras</h1>
+<p class="sub">Datos de ejemplo tomados de tus compras en Negosy (12-12-2026). En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+
+<nav role="tablist" id="tabs">
+  <button role="tab" data-t="compras" aria-selected="true">Compras</button>
+  <button role="tab" data-t="creditos">Créditos</button>
+  <button role="tab" data-t="cxp">Cuenta por pagar</button>
+  <button role="tab" data-t="oc">Orden de compra</button>
+  <button role="tab" data-t="abas">Abastecimiento</button>
+</nav>
+
+<!-- COMPRAS -->
+<section data-s="compras">
+<div class="bar"><input value="01/01/2026 - 12/31/2026" readonly aria-label="Filtrar por fechas" style="flex:0 1 220px">
+  <input id="qc" placeholder="Empieza a escribir para buscar" aria-label="Buscar compra">
+  <select id="ec" aria-label="Estado"><option value="">Todos los estados</option><option>Por verificar</option><option>Pendiente</option><option>Pagado</option><option>Eliminado</option></select>
+  <button class="btn" data-toast>Exportar: PDF / Excel</button><button class="btn" data-toast>Acciones: Borrar Seleccionados</button><button class="btn p" data-pop="p-nueva">Nueva Compra</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Razón Social<small>proveedor.razon_social</small></th><th>Nro. de comprobante<small>compra.numero_documento</small></th><th>Fecha<small>fecha_compra</small></th><th class="n">Total<small>total</small></th><th>Estado<small>estado · verificado</small></th>
+</tr></thead><tbody id="tc"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_compra</span>. "Por verificar" = <span class="cd">verificado = false</span>. Borrar Seleccionados → <span class="cd">fn_compra_eliminar()</span> por cada compra marcada.</p>
+
+
+</section>
+
+
+<!-- CRÉDITOS -->
+<section data-s="creditos" hidden>
+<div class="bar"><button class="btn p" data-pop="p-cr">Nuevo crédito</button></div>
+<div class="card pad note" style="margin:0">En Negosy aún no hay créditos registrados. Con "Nuevo crédito" se abre el formulario de <span class="cd">credito_compra</span> y sus letras.</div>
+</section>
+
+<!-- CUENTA POR PAGAR -->
+<section data-s="cxp" hidden>
+<div class="bar"><input value="01/01/2026 - 12/31/2026" readonly aria-label="Filtrar por fechas" style="flex:0 1 220px">
+  <select id="ex" aria-label="Situación"><option value="PENDIENTE">PENDIENTES</option><option value="PAGADA">PAGADAS</option><option value="">TODOS</option></select>
+  <select aria-label="Moneda"><option>--TODAS LAS MONEDAS--</option><option>SOL</option></select>
+  <button class="btn" data-toast>Exportar: PDF / Excel</button><button class="btn" id="b-am">Acciones: Amortizar</button><button class="btn" id="b-det">Acciones: Detalles</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Proveedor<small>proveedor</small></th><th>Fecha<small>fecha</small></th><th>Comprobante<small>comprobante</small></th><th>Vencimiento<small>vencimiento</small></th><th class="n">Total<small>total</small></th><th class="n">Amortizado<small>amortizado</small></th><th class="n">Restante<small>restante</small></th>
+</tr></thead><tbody id="tx"></tbody></table></div>
+<p class="note" id="xn"></p>
+</section>
+
+<!-- ORDEN DE COMPRA -->
+<section data-s="oc" hidden>
+<div class="bar"><select aria-label="Activos o eliminados"><option>Activos</option><option>Eliminados</option></select><button class="btn" data-toast>Acciones: Editar</button><button class="btn" data-toast>Acciones: Borrar Seleccionados</button><button class="btn p" data-toast>Nueva Orden</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Nro. de comprobante<small>orden_compra.numero_comprobante</small></th><th>Proveedor<small>id_proveedor</small></th><th>Fecha<small>fecha_orden</small></th><th class="n">Total<small>total</small></th><th>Estado<small>estado</small></th>
+</tr></thead><tbody id="toc"></tbody></table></div>
+</section>
+
+<!-- ABASTECIMIENTO -->
+<section data-s="abas" hidden>
+<div class="bar"><input value="07/01/2026 - 12/31/2026" readonly aria-label="Filtrar por fechas" style="flex:0 1 220px">
+  <select id="ap" aria-label="Periodo"><option>SEMANAL</option><option>QUINCENAL</option><option selected>MENSUAL</option><option>TRIMESTRAL</option></select>
+  <input id="ad" type="number" value="24" min="1" aria-label="Días de disponibilidad" style="flex:0 1 110px">
+  <select id="af" aria-label="Déficit"><option value="">Todos</option><option value="c">Productos con déficit</option><option value="s">Productos sin déficit</option></select>
+  <button class="btn" data-toast>Exportar: PDF / Excel</button><button class="btn" data-toast>Acciones: G. Orden de compra</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Producto<small>producto</small></th><th class="n">Stock<small>stock</small></th><th class="n">Costo x U.M<small>costo_unitario</small></th><th class="n">Total consumo<small>total_consumo</small></th><th class="n">Particip.<small>participacion</small></th><th class="n">Inv. mínimo<small>inventario_minimo</small></th><th class="n">Consumo diario<small>consumo_diario</small></th><th class="n">Días cobertura<small>dias_cobertura</small></th><th class="n">Periodos óptimos<small>periodos_optimos</small></th><th class="n">Inv. óptimo<small>inventario_optimo</small></th><th class="n">Déficit<small>deficit</small></th><th class="n">Valor a comprar<small>valor_a_comprar</small></th>
+</tr></thead><tbody id="tab"></tbody></table></div>
+<p class="note">Función <span class="cd">fn_abastecimiento(desde, hasta)</span> con <span class="cd">configuracion_abastecimiento</span> (periodo, días) y <span class="cd">producto_abastecimiento.periodos_optimos</span> (el lápiz, 2 por defecto). Consumo = salidas del kardex por venta, producción y salida. Mínimo = consumo / periodos del rango; diario = mínimo / días; óptimo = mínimo × periodos óptimos; déficit = stock − óptimo si falta. El ojo de "Total consumo" → <span class="cd">fn_abastecimiento_periodos()</span>; G. Orden de compra → <span class="cd">fn_abastecimiento_generar_orden()</span>. Cambia periodo y días para recalcular.</p>
+</section>
+</main>
+
+<dialog id="p-dc" class="pop lg"><div class="pop-h"><h2 id="dch">Detalle de la compra</h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <div class="pop-a"><button class="btn" data-toast>Cancelar</button><button class="btn" data-toast>Exportar: PDF / Excel</button><button class="btn" data-toast>Editar</button><button class="btn" id="b-pagar">Pagar compra</button><button class="btn" data-toast>Verificar</button><button class="btn" data-toast>Clonar</button></div>
+  <div class="note" style="margin:0 0 12px">Cancelar → <span class="cd">fn_compra_eliminar()</span> (devuelve el stock y anula sus pagos) · Editar → <span class="cd">fn_compra_editar()</span> + <span class="cd">fn_compra_registrar()</span> · Verificar → <span class="cd">fn_compra_verificar()</span> · Clonar → <span class="cd">fn_compra_clonar()</span>.</div>
+  <div class="grid" id="dcf"></div>
+  <nav role="tablist" id="dtabs" style="margin-top:16px">
+    <button role="tab" data-d="prod" aria-selected="true">Productos</button><button role="tab" data-d="pag">Pagos</button><button role="tab" data-d="gas">Gastos</button>
+  </nav>
+  <div data-p="prod"><div class="scroll"><table class="stack"><thead><tr>
+    <th>Producto<small>detalle_compra.id_producto</small></th><th>Lote<small>codigo_lote</small></th><th>Fecha V.<small>fecha_vencimiento</small></th><th class="n">Cantidad<small>cantidad</small></th><th>Unidad M.<small>id_unidad_medida</small></th><th class="n">Precio<small>precio_unitario</small></th><th class="n">Impuesto<small>impuesto</small></th><th class="n">Importe<small>importe</small></th>
+  </tr></thead><tbody id="tdp"></tbody></table></div><div class="grid" id="tot" style="margin-top:12px"></div></div>
+  <div data-p="pag" hidden><div class="scroll"><table class="stack"><thead><tr>
+    <th>Nro. de gasto<small>movimiento_financiero.numero_recibo</small></th><th>Descripción<small>descripcion</small></th><th>Fecha<small>fecha</small></th><th>Método pago<small>id_cuenta → cuenta_financiera</small></th><th class="n">Monto<small>pago_compra.monto</small></th><th>Documento<small>archivo_adjunto</small></th>
+  </tr></thead><tbody id="tpg"></tbody></table></div><p class="note">Vista <span class="cd">v_compra_pago</span>. Borrar un pago = <span class="cd">movimiento_financiero.eliminado = true</span>; el trigger devuelve la deuda a la compra.</p></div>
+  <div data-p="gas" hidden><div class="scroll"><table class="stack"><thead><tr>
+    <th>Concepto<small>gasto_compra.id_concepto</small></th><th>Descripción<small>nota</small></th><th class="n">Monto<small>monto</small></th>
+  </tr></thead><tbody id="tgs"></tbody></table></div></div>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-pg" class="pop lg"><div class="pop-h"><h2>Pagar compra · Nuevo gasto <small class="cd">fn_compra_registrar_pago()</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="pgf"></div>
+  <h3 style="margin-top:16px">Asociar compra <small class="cd">pago_compra</small></h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Proveedor<small>compra.id_proveedor</small></th><th>Fecha<small>fecha_compra</small></th><th>Comprobante<small>numero_documento</small></th><th class="n">Total<small>total</small></th><th class="n">Amortizado<small>monto_pagado</small></th><th class="n">Restante<small>saldo_pendiente</small></th><th class="n">Monto a pagar<small>pago_compra.monto</small></th></tr></thead><tbody id="tas"></tbody></table></div>
+  <div class="note">Es el mismo "Nuevo gasto" de Caja: un Recibo de egreso en <span class="cd">movimiento_financiero</span> (concepto 23, Costo de la mercancía vendida) y una fila en <span class="cd">pago_compra</span> por cada compra que paga. Sin cuenta (CAJA CHICA) sale de la caja abierta del usuario. "Vincular a compra" de Caja → <span class="cd">fn_compra_vincular_pago()</span>.</div></div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-nueva" class="pop lg"><div class="pop-h"><h2>Nueva compra <small class="cd">compra · detalle_compra</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+<div class="card pad note" style="margin:0 0 14px;border-color:var(--acc)">Advertencia al registrar la compra: cuando se escoge el tipo de compra al contado es obligatorio agregar el pago, de lo contrario escoja a crédito. Lo valida <span class="cd">fn_compra_registrar()</span>.</div>
+<div class="card pad"><h3>Datos de la compra <small class="cd">compra</small></h3><div class="grid" id="ncf"></div>
+  <h3 style="margin-top:16px">Más opciones</h3><div class="grid" id="nco"></div></div>
+<div class="card pad" style="margin-top:14px"><h3>Lista de productos <small class="cd">detalle_compra</small></h3>
+  <div class="bar"><label class="radio"><input type="checkbox" id="gon" checked> Agregar gasto asociado (flete S/ 100)</label><select id="igv" aria-label="IGV/PU de la línea 2"><option value="INCLUIDO">Línea 2: IGV Incluido</option><option value="ADICIONAL">Línea 2: IGV Adicional</option><option value="SIN_IGV">Línea 2: Sin IGV</option></select><button class="btn" data-toast>Más acciones: Importar datos</button><button class="btn" data-toast>Más acciones: Exportar datos</button></div>
+  <div class="scroll"><table class="stack"><thead><tr>
+    <th>Producto<small>id_producto</small></th><th class="n">Cantidad<small>cantidad</small></th><th>U.M.<small>id_unidad_medida</small></th><th class="n">P.U.<small>precio_unitario</small></th><th class="n">Importe<small>importe</small></th><th class="n">Impuesto<small>impuesto</small></th><th>IGV/PU<small>tipo_igv</small></th><th>Lote/Fecha venc.<small>codigo_lote · fecha_vencimiento</small></th><th class="n">Gasto<small>gasto</small></th><th>Regalo<small>es_regalo</small></th><th class="n">Precio venta<small>precio_venta</small></th><th class="n">Costo kardex<small>costo_unitario</small></th>
+  </tr></thead><tbody id="tnl"></tbody></table></div>
+  <div class="grid" id="ntot" style="margin-top:12px"></div>
+  <div class="note">Al elegir el producto se escoge la equivalencia (SACO 50 KGM S/ 91, KILOS S/ 1.90): la cantidad pasa a la unidad del producto con <span class="cd">fn_factor_unidad()</span> → <span class="cd">cantidad_base</span>. Se digita el Importe; P.U. = valor sin IGV / cantidad. "Editar subtotal" → <span class="cd">compra.subtotal_manual</span>.</div>
+  <h3 style="margin-top:16px">Configurar lote · Precios de venta</h3><div class="grid" id="nlp"></div>
+  <h3 style="margin-top:16px">Gastos asociados <small class="cd">gasto_compra</small></h3><div class="grid" id="ngs"></div>
+  <div class="note">"Los gastos asociados se distribuirán en el precio unitario del producto": <span class="cd">fn_compra_recalcular()</span> reparte el gasto por valor (sin regalos) y calcula el costo con el que entra al kardex.</div></div>
+<div class="card pad" style="margin-top:14px"><h3>Qué hace Guardar <small class="cd">fn_compra_registrar()</small></h3><div class="flow" id="flow"></div></div>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-cr" class="pop"><div class="pop-h"><h2>Nuevo crédito <small class="cd">credito_compra</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="crf"></div>
+  <div class="bar" style="margin:14px 0"><button class="btn p" id="b-gen">Generar</button><span class="note" id="crn" style="margin:0"></span></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Letra<small>numero_letra</small></th><th>Doc. Referencia<small>documento_referencia</small></th><th>Fecha emisión<small>fecha_emision</small></th><th>Fecha límite<small>fecha_limite</small></th><th class="n">Importe<small>importe</small></th></tr></thead><tbody id="tlt"></tbody></table></div>
+  <div class="note">Generar → <span class="cd">fn_credito_generar_letras()</span>. Cada letra se paga con <span class="cd">fn_letra_pagar()</span>: egreso "Cuentas por pagar - proveedores" que amortiza los comprobantes del crédito, del más antiguo al más nuevo. En Negosy aún no hay créditos registrados.</div></div>
+  <div class="pop-f"><button class="btn" data-close>Cancelar</button><button class="btn" data-toast>Guardar y añadir otra</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-xd" class="pop"><div class="pop-h"><h2>Detalle de la operación · VITERI (MAIZ ENTERO) <small class="cd">v_compra · v_compra_pago</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="xdf"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-xa" class="pop"><div class="pop-h"><h2>Amortizar · Información del pago <small class="cd">fn_compra_registrar_pago()</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="xaf"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Salir</button><button class="btn p" data-toast data-close>PAGAR</button></div></dialog>
+
+<dialog id="p-oc" class="pop lg"><div class="pop-h"><h2 id="och">OC01-00000008 <small class="cd">v_orden_compra</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <p class="note" id="ocx" style="margin-top:0" hidden></p><div class="pop-a"><button class="btn" data-toast>Exportar</button><button class="btn" data-toast>Editar</button><button class="btn" data-toast>Confirmar</button></div>
+  <div class="grid" id="ocf"></div>
+  <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Producto<small>detalle_orden_compra.id_producto</small></th><th class="n">Cantidad<small>cantidad</small></th><th>Unidad M.<small>id_unidad_medida</small></th><th class="n">Precio<small>precio_unitario</small></th><th class="n">Impuesto<small>impuesto</small></th><th class="n">Importe<small>importe</small></th></tr></thead><tbody id="tocd"></tbody></table></div>
+  <div class="note">Confirmar → <span class="cd">fn_orden_compra_confirmar()</span>: crea la compra con las mismas líneas, la registra (stock al kardex) y deja la orden CONCRETADO con su <span class="cd">id_compra</span> ("Compra asociada"). Borrar → <span class="cd">fn_orden_compra_eliminar()</span> (solo pendientes). Nueva orden: Proveedor, Fecha de orden, Moneda, Tipo de cambio, Ubicación, Observación y productos con Vencimiento y Lote.</div></div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-per" class="pop sm"><div class="pop-h"><h2>Detalle de periodos · MAIZ ENTERO X 50 KG <small class="cd">fn_abastecimiento_periodos()</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="card scroll"><table class="stack"><thead><tr><th>Periodo<small>periodo</small></th><th class="n">Consumo<small>consumo</small></th></tr></thead><tbody id="tpe"></tbody></table></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+<div class="toast" id="toast">Vista previa: nada se guarda.</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=(n,d=2)=>(n<0?'-':'')+'S/ '+Math.abs(Number(n)).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const N=(n,d=2)=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=(l,v,c,w)=>`<div class="f${w?' w':''}"><label>${esc(l)}</label><input readonly value="${esc(v)}" aria-label="${esc(l)}"><code>${esc(c)}</code></div>`;
+const toast=()=>{const t=$('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)};
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=toast);
+const go=t=>{document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));
+  document.querySelectorAll('section[data-s]').forEach(s=>s.hidden=s.dataset.s!==t);};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('#dtabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#dtabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.d);});
+const tag=e=>`<span class="tag${e==='Pendiente'||e==='Por verificar'?' aj':''}">${esc(e)}</span>`;
+
+// ---------- Compras (lista de Negosy) ----------
+const C=[
+ {id:1,p:'AGROINDUSTRIAS FLORIDA S.A.C.',ruc:'20481754659',f:'08-12-2026',t:487.5,e:'Pagado',tipo:'CONTADO',
+  l:[['RAYOCAN CACHORRO X 25 KG','7758973005784',125,'KGM',3.9]],pg:[['001-00001202','Pago de la compra de comprobante','08-12-2026','CAJA GENERAL',487.5]]},
+ {id:2,p:'MOLINORTE S.A.C.',f:'05-12-2026',t:7477.34,e:'Pagado'},
+ {id:3,p:'WILLIAM CABANILLAS QUIÑONES',f:'02-12-2026',t:721,e:'Pagado'},
+ {id:4,p:'EMPORIO VIRGEN DE CHAPI S.A.C.',ruc:'20481297576',f:'01-12-2026',t:10362,e:'Pendiente',tipo:'CREDITO',
+  l:[['MAIZ CHANCADO X 50 KG','7758973005630',2500,'KGM',1.68],['MAIZ INTERMEDIO X 50 KG','7758973005678',2500,'KGM',1.68],['MAIZ ESPECIAL X 50 KG','7758973005654',300,'KGM',1.68],['POLENTA X 50 KG','7758973005746',350,'KGM',1.7],['CALCIO FINO X 50 KG','7758973004992',500,'KGM',0.26],['CALCIO INTERMEDIO X 50 KG','7758973005005',250,'KGM',0.26],['SOYA INTEGRAL X 40 KG','7758973007757',40,'KGM',2.625],['CRECIMIENTO CUY X 40 KG','7758973005401',120,'KGM',2.4],['ENGORDE CUY X 40 KG','7758973005463',80,'KGM',2.4],['Pico real x 1 kg','7758973008631',20,'UND',4.15]],pg:[]},
+ {id:5,p:'MOLINORTE S.A.C.',f:'28-11-2026',t:3159.53,e:'Pagado'},
+ {id:6,p:'RINTI S A',f:'04-11-2026',t:4537.89,e:'Pagado'},
+ {id:7,p:'BACILIO',f:'03-11-2026',t:600,e:'Pagado'},
+ {id:8,p:'EMPORIO VIRGEN DE CHAPI S.A.C.',f:'03-11-2026',t:11627,e:'Pagado'},
+ {id:9,p:'MOLINORTE S.A.C.',f:'31-10-2026',t:6346.86,e:'Pagado'},
+ {id:10,p:'WILLIAM CABANILLAS QUIÑONES',f:'27-10-2026',t:716,e:'Pagado'},
+ {id:11,p:'VITERI (MAIZ ENTERO)',f:'30-09-2026',t:24751.5,e:'Pendiente',tipo:'CREDITO',am:5177.53,
+  l:[['MAIZ ENTERO X 50 KG','7758973005647',17070,'KGM',1.45]],pg:[['001-00001201',', pago','08-12-2026','CAJA GENERAL',5177.53]]}
+];
+const ver=c=>c.e==='Pendiente'?'Por verificar':'';
+const drawC=()=>{const q=$('qc').value.toLowerCase(),e=$('ec').value;
+  $('tc').innerHTML=C.filter(c=>c.p.toLowerCase().includes(q)&&(!e||c.e===e||ver(c)===e)).map(c=>`<tr><td data-l="Razón Social"><a data-c="${c.id}">${esc(c.p)}</a></td><td data-l="Comprobante"></td><td data-l="Fecha">${c.f}</td><td class="n" data-l="Total">${S(c.t)}</td><td data-l="Estado">${tag(c.e)}${ver(c)?' '+tag(ver(c)):''}</td></tr>`).join('')||'<tr><td colspan="5">Sin compras con ese filtro.</td></tr>';
+  $('tc').querySelectorAll('[data-c]').forEach(a=>a.onclick=()=>{showC(+a.dataset.c);Pop.open('p-dc')});};
+$('qc').oninput=drawC;$('ec').onchange=drawC;
+const showC=id=>{const c=C.find(x=>x.id===id);const l=c.l||[[ '(líneas en la migración)','',1,'KGM',c.t]];
+  $('dch').innerHTML=`Detalle de la compra · ${esc(c.p)} <small class="cd">v_compra</small>`;
+  $('dcf').innerHTML=F('Tipo de documento','Sin documento','id_tipo_documento_compra')+F('Proveedor',c.p,'id_proveedor')+F('Documento',c.ruc||'','proveedor.numero_documento')+F('Tipo de Compra',c.tipo||'CONTADO','tipo_compra')+F('Fecha de Compra',c.f,'fecha_compra')+F('Guía de Remisión','','guias_remision')+F('Moneda','SOL','id_moneda')+F('Tipo de cambio','1.0000','tipo_cambio')+F('Total',S(c.t),'total')+F('Estado',c.e+(ver(c)?' · por verificar':''),'estado · verificado')+F('Observación','','observacion')+F('Fecha vencimiento','','fecha_vencimiento')+F('Archivo','No adjuntado','archivo_adjunto')+F('Ubicación','ALMACEN GENERAL','id_almacen');
+  $('tdp').innerHTML=l.map(r=>`<tr><td data-l="Producto"><a>${esc(r[0])}</a> <small>(${r[1]})</small></td><td data-l="Lote"></td><td data-l="Fecha V."></td><td class="n" data-l="Cantidad">${N(r[2],4)}</td><td data-l="Unidad">${r[3]}</td><td class="n" data-l="Precio">${S(r[4],4)}</td><td class="n" data-l="Impuesto">${S(0,4)}</td><td class="n" data-l="Importe">${S(r[2]*r[4])}</td></tr>`).join('');
+  $('tot').innerHTML=F('Total de ítems',N(l.reduce((a,r)=>a+r[2],0),4),'Σ cantidad')+F('Subtotal',S(c.t),'subtotal')+F('IGV (18.00%)',S(0),'igv')+F('Gastos',S(0),'total_gastos')+F('Total',S(c.t),'total');
+  $('tpg').innerHTML=(c.pg||[]).map(p=>`<tr><td data-l="Nro. de gasto"><a>${p[0]}</a></td><td data-l="Descripción">${esc(p[1])}</td><td data-l="Fecha">${p[2]}</td><td data-l="Método pago">${p[3]}</td><td class="n" data-l="Monto">${S(p[4])}</td><td data-l="Documento">No adjuntado</td></tr>`).join('')||'<tr><td colspan="6">Sin pagos.</td></tr>';
+  $('tgs').innerHTML='<tr><td colspan="3">No existen gastos asociados</td></tr>';
+  $('b-pagar').disabled=c.e!=='Pendiente';
+  const r=c.t-(c.am||0);
+  $('pgf').innerHTML=F('Beneficiario',c.p,'id_proveedor')+F('Concepto','Costo de la mercancía vendida','id_concepto (23)')+F('Forma de pago *','Efectivo','id_metodo_pago')+F('Cuenta de banco *','CAJA CHICA','id_cuenta (NULL = caja chica)')+F('Fecha','2026-12-12','fecha')+F('Descripción','Pago al proveedor '+c.p+' del comprobante','descripcion',1)+F('Glosa','','glosa')+F('Adjuntar archivo','','archivo_adjunto')+F('¿Este gasto está vinculado a algunas compras?','Sí','pago_compra')+F('Moneda *','SOL','id_moneda')+F('Monto de dinero *',N(r),'monto')+F('Tasa *','1','tipo_cambio')+F('Importe total',S(r),'Σ pago_compra.monto');
+  $('tas').innerHTML=`<tr><td data-l="Proveedor">${esc(c.p)}</td><td data-l="Fecha">${c.f}</td><td data-l="Comprobante"></td><td class="n" data-l="Total">${S(c.t)}</td><td class="n" data-l="Amortizado">${S(c.am||0)}</td><td class="n" data-l="Restante">${S(r)}</td><td class="n" data-l="Monto a pagar">${N(r)}</td></tr>`;};
+$('b-pagar').onclick=()=>Pop.open('p-pg');
+drawC();showC(4);
+
+// ---------- Nueva compra (cálculo igual que fn_igv_linea / fn_compra_recalcular) ----------
+$('ncf').innerHTML=F('Proveedor *','EMPORIO VIRGEN DE CHAPI S.A.C.','compra.id_proveedor')+F('Tipo de Compra *','Crédito (Contado / Crédito)','tipo_compra')+F('Fecha de compra *','2026-12-12','fecha_compra')+F('Tipo de documento *','Factura Electrónica','id_tipo_documento_compra → tipo_documento_compra')+F('Nro. Documento *','F001-00012','numero_documento')+F('Moneda *','SOL','id_moneda')+F('Tipo de cambio','1','tipo_cambio')+F('Ubicación','ALMACEN GENERAL (TIENDA / INSUMOS / ALMACEN GENERAL)','id_almacen')+F('Guías de remisión','001-000001, 001-000002','guias_remision')+F('Fecha de vencimiento de pago','2026-12-31','fecha_vencimiento');
+$('nco').innerHTML=F('Observación (máx. 400)','','observacion',1)+F('Adjuntar archivo','','archivo_adjunto');
+$('nlp').innerHTML=F('Lote','LT-001','detalle_compra.codigo_lote → producto_lote')+F('Fecha vencimiento','2027-06-30','fecha_vencimiento')+F('Cambiar precio de venta','Sí','precio_venta (si no es NULL)')+F('Precio Venta Actual','S/ 1.90','producto.precio_venta')+F('Incremento (%)','5.26','porcentaje_incremento')+F('Precio Venta Calculado','2.00','detalle_compra.precio_venta')+F('SACO · Precio venta','95','detalle_compra_precio_unidad.precio_venta');
+const igvL=(imp,t)=>t==='ADICIONAL'?[imp,+(imp*0.18).toFixed(4)]:t==='INCLUIDO'?[+(imp/1.18).toFixed(4),imp-+(imp/1.18).toFixed(4)]:[imp,0];
+const drawN=()=>{const g=$('gon').checked?100:0;
+  const L=[{p:'MAIZ CHANCADO X 50 KG',c:2500,u:'KGM',f:1,imp:4200,t:'SIN_IGV',lote:'',pv:''},{p:'MAIZ CHANCADO X 50 KG',c:10,u:'SACO (50 KGM)',f:50,imp:950,t:$('igv').value,lote:'LT-001 · 2027-06-30',pv:'2.00'}];
+  L.forEach(l=>{[l.v,l.i]=igvL(l.imp,l.t);l.pu=l.v/l.c;});
+  const tv=L.reduce((a,l)=>a+l.v,0);L.forEach(l=>l.g=+(g*l.v/tv).toFixed(4));L[1].g=+(g-L[0].g).toFixed(4);
+  L.forEach(l=>l.k=(l.v+l.g)/(l.c*l.f));
+  const ti=L.reduce((a,l)=>a+l.i,0),lab={SIN_IGV:'Sin IGV',ADICIONAL:'Adicional',INCLUIDO:'Incluido'};
+  $('tnl').innerHTML=L.map(l=>`<tr><td data-l="Producto">${l.p}</td><td class="n" data-l="Cantidad">${N(l.c,0)}</td><td data-l="U.M.">${l.u}</td><td class="n" data-l="P.U.">${N(l.pu,4)}</td><td class="n" data-l="Importe">${N(l.imp)}</td><td class="n" data-l="Impuesto">${N(l.i,4)}</td><td data-l="IGV/PU">${lab[l.t]}</td><td data-l="Lote">${l.lote||'Configurar'}</td><td class="n" data-l="Gasto">${N(l.g,4)}</td><td data-l="Regalo">No</td><td class="n" data-l="Precio venta">${l.pv?'S/ '+l.pv:'S/ 1.90'}</td><td class="n" data-l="Costo kardex">${N(l.k,4)}</td></tr>`).join('');
+  $('ntot').innerHTML=F('Total de ítems','3,000 KGM','Σ cantidad_base')+F('SubTotal',S(tv),'compra.subtotal')+F('Impuesto (18%)',S(ti),'compra.igv')+F('Gastos',S(g),'compra.total_gastos')+F('Total',S(tv+ti+g),'compra.total');
+  $('ngs').innerHTML=g?F('Tipo de gasto','Flete y envíos','gasto_compra.id_concepto')+F('Monto de dinero (S/)','100','gasto_compra.monto')+F('Nota','flete Chiclayo','gasto_compra.nota')+F('Total de compras',S(tv+ti),'Σ líneas')+F('Gasto adicional',S(g),'Σ gasto_compra.monto')+F('Total',S(tv+ti+g),'compra.total'):'<p class="note">Sin gastos asociados.</p>';};
+$('gon').onchange=drawN;$('igv').onchange=drawN;drawN();
+$('flow').innerHTML=[['Totales','Subtotal, IGV y gastos; reparte el gasto entre líneas','fn_compra_recalcular()'],['Stock','Entrada al kardex por línea (origen COMPRA) con el costo + gasto; lote en producto_lote','fn_compra_kardex() → kardex'],['Precios','Último precio de compra, historial por proveedor y nuevos precios de venta','producto_historial_precio · producto.precio_compra'],['Pago','Si es al contado, registra el gasto en el mismo paso','fn_compra_registrar_pago()'],['Estado','PENDIENTE hasta que lo pagado llega al total; luego PAGADO','compra.estado · monto_pagado']].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span><code>${f[2]}</code></div>`).join('');
+
+// ---------- Créditos ----------
+$('crf').innerHTML=F('Asignar a *','Proveedor (Proveedor / Entidad)','credito_compra.asignar_a')+F('Proveedor *','EMPORIO VIRGEN DE CHAPI S.A.C.','id_proveedor (o id_entidad_financiera)')+F('Comprobantes *','Compra 01-12-2026 · S/ 10,362.00','credito_compra_comprobante.id_compra')+F('Crédito sin comprobante','No','sin_comprobante')+F('Monto *','10362.00','monto (= restante de los comprobantes)')+F('Moneda','SOL','id_moneda')+F('Tipo Cambio','1.0000','tipo_cambio')+F('Fecha Emisión','2026-12-12','fecha_emision')+F('Modo Pago','Mensual (Semanal / Quincenal / Mensual)','modo_pago')+F('Tipo letra','Letra (Letra / Factura)','tipo_letra')+F('Nro letra','3','numero_letras');
+$('b-gen').onclick=()=>{const m=10362,n=3,c=Math.floor(m/n*100)/100;
+  $('tlt').innerHTML=[1,2,3].map(i=>`<tr><td data-l="Letra">${i}</td><td data-l="Doc. Referencia"></td><td data-l="Emisión">2026-12-12</td><td data-l="Límite">${['2027-01-12','2027-02-12','2027-03-12'][i-1]}</td><td class="n" data-l="Importe">${S(i===n?m-c*(n-1):c)}</td></tr>`).join('');
+  $('crn').textContent='Monto total letras: '+S(m);};
+$('b-gen').click();
+
+// ---------- Cuenta por pagar ----------
+const X=[['EMPORIO VIRGEN DE CHAPI S.A.C.','01-12-2026',10362,0],['VITERI (MAIZ ENTERO)','30-09-2026',24751.5,5177.53],['AGROINDUSTRIAS FLORIDA S.A.C.','08-12-2026',487.5,487.5],['MOLINORTE S.A.C.','05-12-2026',7477.34,7477.34],['WILLIAM CABANILLAS QUIÑONES','02-12-2026',721,721]];
+const drawX=()=>{const e=$('ex').value;const r=X.filter(x=>!e||(e==='PENDIENTE'?x[2]>x[3]:x[2]<=x[3]));
+  $('tx').innerHTML=r.map(x=>`<tr><td data-l="Proveedor"><a>${esc(x[0])}</a></td><td data-l="Fecha">${x[1]}</td><td data-l="Comprobante"></td><td data-l="Vencimiento"></td><td class="n" data-l="Total">${S(x[2])}</td><td class="n" data-l="Amortizado">${S(x[3])}</td><td class="n" data-l="Restante">${S(x[2]-x[3])}</td></tr>`).join('');
+  $('xn').innerHTML=`Registros: ${r.length} · Deuda total: ${S(r.reduce((a,x)=>a+x[2]-x[3],0))}. Vista <span class="cd">v_cuenta_por_pagar</span> (filtro <span class="cd">situacion</span> y <span class="cd">id_moneda</span>).`;};
+$('ex').onchange=drawX;drawX();
+$('xdf').innerHTML=F('Valor de la compra',S(24751.5),'total')+F('Proveedor','VITERI (MAIZ ENTERO)','proveedor')+F('Fecha','30 Sep. 2026 12:00 am','fecha_compra')+F('Subtotal',S(24751.5),'subtotal')+F('Impuesto',S(0),'igv')+F('Gastos relacionados',S(0),'total_gastos')+F('Productos','MAIZ ENTERO X 50 KG x 17070.0000 (S/1.45) · S/ 24,751.50','v_compra_detalle',1)+F('Pagos asociados','001-00001201 · 08 Dic. 2026 · pago · S/ 5,177.53','v_compra_pago',1)+F('Gastos','—','v_compra_gasto',1);
+$('xaf').innerHTML=F('Beneficiario','VITERI (MAIZ ENTERO)','id_proveedor')+F('Concepto *','Costo de la mercancía vendida','id_concepto')+F('Forma de pago *','','id_metodo_pago')+F('Cuenta de banco *','','id_cuenta')+F('Descripción','','descripcion')+F('Glosa','','glosa')+F('Adjuntar archivo','','archivo_adjunto')+F('Moneda *','SOL','id_moneda')+F('Monto de dinero *','19573.97','p_montos')+F('Tasa *','1','tipo_cambio')+F('Total de deuda',S(19573.97),'Σ saldo_pendiente')+F('Total a pagar',S(19573.97),'Σ pago_compra.monto');
+$('b-am').onclick=()=>Pop.open('p-xa');$('b-det').onclick=()=>Pop.open('p-xd');
+$('tx').onclick=e=>{if(e.target.closest('a'))Pop.open('p-xd')};
+
+// ---------- Orden de compra ----------
+const O=[['OC01-00000008','AGROINDUSTRIA ALIMENTARIA NUTRIAVES E.I.R.L.','07-10-2026',3228],['OC01-00000006','MOLINORTE S.A.C.','10-09-2026',19894.13],['OC01-00000005','MOLINORTE S.A.C.','26-08-2026',3741.31],['OC01-00000004','AGROINDUSTRIAS FLORIDA S.A.C.','18-08-2026',5893.8],['OC01-00000003','MOLINORTE S.A.C.','17-07-2026',1881.31],['OC01-00000002','MOLINORTE S.A.C.','14-07-2026',6747.66],['OC01-00000001','RINTI S A','13-07-2026',964.51]];
+$('toc').innerHTML=O.map(o=>`<tr><td data-l="Nro."><a data-oc="${o[0]}">${o[0]}</a></td><td data-l="Proveedor">${esc(o[1])}</td><td data-l="Fecha">${o[2]}</td><td class="n" data-l="Total">${S(o[3])}</td><td data-l="Estado">${tag('Concretado')}</td></tr>`).join('');
+$('ocf').innerHTML=F('Nro. de comprobante','OC01-00000008','numero_comprobante (serie + correlativo)')+F('Proveedor','AGROINDUSTRIA ALIMENTARIA NUTRIAVES E.I.R.L.','id_proveedor')+F('Fecha orden','2026-10-07','fecha_orden')+F('Moneda','SOL','id_moneda')+F('Tipo de cambio','1.0000','tipo_cambio')+F('Total',S(3228),'total')+F('Estado','Concretado','estado')+F('Ubicación','ALMACEN GENERAL','id_almacen')+F('Observación','-','observacion')+F('Compra asociada','051517','id_compra → compra.numero_documento');
+const OD=[['CRECIMIENTO NUTRIAVES X40KG',400,'KGM',1.175],['ENGORDE NUTRIAVES X40KG',400,'KGM',1.175],['NUTRICONEJO X 40 KG',280,'KGM',2.125],['NUTRICUY X 40 KG',80,'KGM',2.15],['CRECIMIENTO DOBLE PECHUGA PUNTO ROJO X 40 KG',200,'UND',2],['ENGORDE DOBLE PECHUGA PUINTO ROJO X 40KG',200,'UND',2],['CRECIMIENTO DOBLE PECHUGA X40KG',80,'KGM',1.95],['ENGORDE DOBLE PECHUGA X40KG',200,'KGM',1.95],['INICIO DOBLE PECHUGA X40KG',40,'UND',2],['INICIO MEDICADO AZUL X 40 KG',40,'KGM',2.375]];
+$('tocd').innerHTML=OD.map(r=>`<tr><td data-l="Producto"><a>${esc(r[0])}</a></td><td class="n" data-l="Cantidad">${r[1]}</td><td data-l="Unidad">${r[2]}</td><td class="n" data-l="Precio">S/${r[3]}</td><td class="n" data-l="Impuesto">S/0</td><td class="n" data-l="Importe">${S(r[1]*r[3])}</td></tr>`).join('');
+
+$('toc').querySelectorAll('a[data-oc]').forEach(a=>a.onclick=()=>{const n=a.dataset.oc;$('och').innerHTML=esc(n)+' <small class="cd">v_orden_compra</small>';const x=$('ocx');x.hidden=n==='OC01-00000008';x.textContent='Vista previa: se muestran los datos de ejemplo de la orden OC01-00000008.';Pop.open('p-oc')});
+
+// ---------- Abastecimiento (consumo, stock y costo de Negosy) ----------
+const A=[['MAIZ ENTERO X 50 KG',76167.01,1.45,68255.48],['ENGORDE PECHUGON X 40 KG',317.92,1.9283,30719.94],['MAIZ CHANCADO X 50 KG',1677.68,1.6815,28392.8],['MAIZ INTERMEDIO X 50 KG',1793.26,1.6815,25368.81],['CRECIMIENTO PECHUGON X 40 KG',462.78,2.009,21699.09],['CRECIMIENTO PICO DORADO X 20 KG',425.79,2.645,17766.66],['ENTRENAMIENTO PICO DORADO X 20 KG',742.45,2.55,14266.45],['CRECIMIENTO CONC LINEA X 50 KG',41.8,1.7002,11770.58],['ENGORDE CONC LINEA X 50 KG',49.93,1.7002,10966.15],['CRECIMIENTO BIENGORDITO X 40 KG',381.97,2.6563,9557.67],['POSTURA CONC NUTRINOR X 50 KG',377.58,1.7424,8944.84],['HUEVOS DE CODORNIZ',1925,0.125,5525],['AFRECHO X 40 KG',2104.8,1.2128,2617.33],['CALCIO FINO X 50 KG',1676.3,0.26,660]];
+const TOT=351288; // consumo total de los 300+ productos (participación de MAIZ ENTERO = 19.43 %)
+const NP={SEMANAL:27,QUINCENAL:13,MENSUAL:6,TRIMESTRAL:2};
+const drawA=()=>{const n=NP[$('ap').value],d=Math.max(1,+$('ad').value||24),f=$('af').value;
+  $('tab').innerHTML=A.map(a=>{const min=a[3]/n,dia=min/d,opt=min*2,def=Math.min(a[1]-opt,0);return {a,min,dia,opt,def};})
+   .filter(r=>!f||(f==='c'?r.def<0:r.def===0)).map(({a,min,dia,opt,def})=>`<tr><td data-l="Producto">${a[0]==='MAIZ ENTERO X 50 KG'?`<a data-per>${esc(a[0])}</a>`:esc(a[0])}</td><td class="n" data-l="Stock">${N(a[1])}</td><td class="n" data-l="Costo">${S(a[2],4)}</td><td class="n" data-l="Total consumo">${N(a[3])}</td><td class="n" data-l="Participación">${N(100*a[3]/TOT)} %</td><td class="n" data-l="Inv. mínimo">${N(min)}</td><td class="n" data-l="Consumo diario">${N(dia)}</td><td class="n" data-l="Días cobertura">${N(a[1]/dia)}</td><td class="n" data-l="Periodos óptimos">2 ✎</td><td class="n" data-l="Inv. óptimo">${N(opt)}</td><td class="n ${def<0?'out':'in'}" data-l="Déficit">${N(def)}</td><td class="n ${def<0?'out':'in'}" data-l="Valor a comprar">${N(def<0?-def*a[2]:0)}</td></tr>`).join('');};
+['ap','ad','af'].forEach(i=>$(i).oninput=drawA);drawA();
+$('tab').onclick=e=>{if(e.target.closest('a[data-per]'))Pop.open('p-per')};
+$('tpe').innerHTML=[['Diciembre 2026',1888.89],['Noviembre 2026',4757.34],['Octubre 2026',11717.86],['Septiembre 2026',18633.21],['Agosto 2026',20927.21],['Julio 2026',10330.97],['Total',68255.48]].map(r=>`<tr><td data-l="Periodo">${r[0]}</td><td class="n" data-l="Consumo">${N(r[1])} KGM</td></tr>`).join('');
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

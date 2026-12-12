@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de ventas de una fábrica de alimento balanceado: lista y detalle de ventas con productos, comprobantes y pagos, formulario de nueva venta, proformas, análisis y gestor de precios. Cada campo muestra la columna PostgreSQL a la que corresponde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+<style>.flow{display:grid;gap:10px}.flow div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:2px 10px;font-size:14px}.flow b{grid-row:span 2}.flow code{font-size:13px;color:var(--acc2)}section[hidden],[data-dp][hidden]{display:none}</style></head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de ventas · revisión del modelo</span></header>
+<main>
+<h1>Ventas</h1>
+<p class="sub">Datos de ejemplo tomados de tus ventas. En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+
+<nav role="tablist" id="tabs">
+  <button role="tab" data-t="lista" aria-selected="true">Ventas</button>
+  <button role="tab" data-t="proforma">Proforma</button>
+  <button role="tab" data-t="analisis">Análisis</button>
+  <button role="tab" data-t="precios">Gestor de precios</button>
+</nav>
+
+<!-- LISTA + DETALLE -->
+<section data-s="lista">
+<div class="top">
+  <div class="card pad"><div class="note" style="margin:0">Por cobrar en la lista</div><div class="big" id="kpend"></div><div class="note">Suma de <span class="cd">venta.saldo_pendiente</span> de las ventas PENDIENTE</div></div>
+  <div class="card pad"><h3>Qué pasa al emitir</h3><div class="flow" id="flow"></div></div>
+</div>
+<div class="bar"><input id="q" placeholder="Buscar comprobante o cliente" aria-label="Buscar venta"><select id="fe" aria-label="Estado"><option value="">Todas las ventas</option><option value="PENDIENTE">Ventas pendientes</option><option value="GUARDADA">Ventas guardadas</option><option value="PAGADO">Ventas pagadas</option><option value="ELIMINADA">Ventas eliminadas</option></select><select id="fd" aria-label="Despacho"><option value="">Todos</option><option value="0">Sin orden de despacho</option><option value="1">Con orden de despacho</option></select><button class="btn p" data-pop="p-nueva">Nueva venta</button></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Nro. de comprobante<small>numero_comprobante</small></th><th>Fecha<small>fecha_hora</small></th><th>Cliente<small>id_cliente</small></th><th>Vencimiento<small>fecha_vencimiento</small></th><th class="n">Total<small>total</small></th><th class="n">Pendiente<small>saldo_pendiente</small></th><th>Estado<small>estado</small></th>
+</tr></thead><tbody id="tl"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_venta</span>. Filtro Despacho = <span class="cd">con_orden_despacho</span> (existe una <span class="cd">orden_despacho</span>).</p>
+
+</section>
+
+
+<!-- PROFORMA -->
+<section data-s="proforma" hidden>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Nro proforma<small>numero_proforma</small></th><th>Fecha<small>fecha_emision</small></th><th>Cliente<small>id_cliente</small></th><th>Teléfono<small>cliente.telefono</small></th><th class="n">Total<small>total</small></th><th>Estado<small>estado</small></th>
+</tr></thead><tbody id="tpf"></tbody></table></div>
+</section>
+
+<!-- ANÁLISIS -->
+<section data-s="analisis" hidden>
+<div class="bar"><select id="ar" aria-label="Reporte"><option value="d">Ventas diarias · v_venta_diaria</option><option value="c">Ventas por cliente · v_venta_por_cliente</option><option value="p">Ventas por productos · v_venta_por_producto</option></select></div>
+<div class="top">
+  <div class="card pad"><div class="grid" id="ak"></div></div>
+  <div class="card pad"><h3 id="ah"></h3><div class="bars" id="ab"></div></div>
+</div>
+<p class="note">Muestra calculada con las 51 ventas del 11-12-2026 vistas en la lista. También quedan <span class="cd">v_venta_por_empleado</span>, <span class="cd">v_venta_por_categoria</span> y <span class="cd">v_venta_por_usuario</span>. Reembolso = notas de crédito emitidas.</p>
+</section>
+
+<!-- GESTOR DE PRECIOS -->
+<section data-s="precios" hidden>
+<div class="bar"><label class="radio"><input type="checkbox" id="mk"> Markup sobre el coste</label></div>
+<div class="card pad note" style="margin:0 0 12px" id="pw"></div>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Producto<small>descripcion</small></th><th class="n">Stock actual<small>stock_actual</small></th><th class="n">Precio de compra<small>precio_compra</small></th><th class="n">Margen deseado<small>porcentaje_ganancia</small></th><th class="n">Costo promedio<small>costo_promedio</small></th><th class="n">Precio venta actual<small>precio_venta</small></th><th class="n">Margen actual<small>margen_actual</small></th><th class="n">Precio sugerido<small id="pscol">precio_sugerido_margen</small></th>
+</tr></thead><tbody id="tgp"></tbody></table></div>
+<p class="note">Vista <span class="cd">v_gestor_precio</span> sobre <span class="cd">producto</span> y <span class="cd">v_producto_stock</span> de inventario.</p>
+</section>
+</main>
+
+<dialog id="p-venta" class="pop lg"><div class="pop-h"><h2 id="dh"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+<div class="cols">
+  <div class="card pad"><h3>Datos de la venta <small class="cd">venta</small></h3><div class="grid" id="dinfo"></div>
+    <div class="bar" style="margin:14px 0 0"><button class="btn" data-toast>Enviar comprobante</button><button class="btn" data-toast>Eliminar venta</button><button class="btn" data-toast>Editar</button><button class="btn" data-toast>Pagos</button><button class="btn" data-toast>Facturar</button><button class="btn" data-toast>Más opciones</button></div>
+    <div class="note">Eliminar → <span class="cd">fn_venta_eliminar()</span> (devuelve el stock y anula los cobros) · Agregar pago → <span class="cd">fn_venta_registrar_pago()</span> · Pagar con Nota de Crédito → <span class="cd">pago_nota_credito</span> · Vincular pagos → <span class="cd">movimiento_financiero.id_venta</span> · Facturar → <span class="cd">comprobante_venta</span> · Generar orden de despacho → <span class="cd">orden_despacho</span>.</div></div>
+  <div class="card pad"><h3>Totales</h3><div class="grid" id="dtot"></div><div class="note"><span class="cd">fn_venta_recalcular()</span>: el precio incluye IGV, base = importe / 1.18. 139.00 → 117.80 + 21.20, igual que Negosy.</div></div>
+</div>
+
+<nav role="tablist" style="margin-top:20px" id="dtabs">
+  <button role="tab" data-d="prod" aria-selected="true">Productos</button><button role="tab" data-d="comp">Comprobantes</button><button role="tab" data-d="pago">Pagos asociados</button>
+</nav>
+<div class="card scroll" data-dp="prod"><table class="stack"><thead><tr>
+  <th>Producto (almacén)<small>detalle_venta.id_producto · id_almacen</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio<small>precio_unitario</small></th><th class="n">Descuento x ítem<small>descuento</small></th><th class="n">Importe<small>importe</small></th>
+</tr></thead><tbody id="tp"></tbody></table></div>
+<div class="card scroll" data-dp="comp" hidden><table class="stack"><thead><tr>
+  <th>Comprobante<small>comprobante_venta.numero_comprobante</small></th><th>Tipo<small>id_tipo_comprobante · venta.id_tipo_operacion_venta</small></th><th>Emitido por<small>id_usuario</small></th><th>Fecha<small>fecha_emision</small></th><th class="n">Total<small>total</small></th>
+</tr></thead><tbody id="tc"></tbody></table></div>
+<div class="card scroll" data-dp="pago" hidden><table class="stack"><thead><tr>
+  <th>Nro. de ingreso<small>movimiento_financiero.numero_recibo</small></th><th>Fecha<small>fecha</small></th><th>Glosa<small>glosa</small></th><th>Método<small>id_metodo_pago</small></th><th>Banco<small>id_cuenta</small></th><th class="n">Importe<small>monto</small></th>
+</tr></thead><tbody id="tg"></tbody></table></div>
+<p class="note" id="dnote"></p>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-nueva" class="pop lg"><div class="pop-h"><h2>Nueva venta <small class="cd">venta · detalle_venta</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+<div class="card pad"><div class="grid" id="fh"></div></div>
+<div class="card pad" style="margin-top:14px"><div class="grid" id="fc"></div></div>
+<h3 style="margin-top:18px">Productos <small class="cd">detalle_venta</small></h3>
+<div class="card scroll"><table class="stack"><thead><tr>
+  <th>Producto<small>id_producto</small></th><th>Almacén<small>id_almacen</small></th><th>Impuesto<small>id_afectacion_igv</small></th><th class="n">Descuento<small>tipo_descuento · valor_descuento</small></th><th>U.M.<small>id_unidad_medida</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio<small>precio_unitario</small></th><th class="n">Importe<small>importe</small></th>
+</tr></thead><tbody id="tf"></tbody></table></div>
+<div class="cols" style="margin-top:14px">
+  <div class="card pad"><h3>Más opciones</h3><div class="grid" id="fm"></div></div>
+  <div class="card pad"><h3>Totales</h3><div class="grid" id="ft"></div></div>
+</div>
+<div class="card pad" style="margin-top:14px"><h3>Pago <small class="cd">→ movimiento_financiero</small></h3><div class="grid" id="fp"></div>
+  <div class="note">Si es venta al crédito no se pide pago. El cobro es un ingreso de bancos (concepto 1 Ventas, Recibo de ingreso) con <span class="cd">id_venta</span>; un trigger suma <span class="cd">venta.monto_pagado</span> y pasa el estado a PAGADO.</div></div>
+<p class="note">Guardar y emitir → <span class="cd">fn_venta_emitir()</span>: cada línea sale del almacén en <span class="cd">kardex</span> (origen VENTA) al <span class="cd">costo_promedio</span>, se crea el ticket en <span class="cd">comprobante_venta</span> y la venta queda PENDIENTE o PAGADO. En el punto de venta, "Guardar venta" deja la venta en GUARDADA sin tocar el stock.</p>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn p" data-toast data-close>Guardar y emitir venta</button></div></dialog>
+
+<dialog id="p-pf" class="pop lg"><div class="pop-h"><h2 id="pfh"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+<p class="note" id="pfx" style="margin-top:0" hidden></p><div class="card pad"><div class="grid" id="pfi"></div>
+  <div class="bar" style="margin:14px 0 0"><button class="btn" data-toast>Editar</button><button class="btn" data-toast>Imprimir</button><button class="btn" data-toast>Clonar</button><button class="btn" data-toast>Enviar</button><button class="btn p" data-toast>Ir a venta</button></div>
+  <div class="note">Ir a venta → <span class="cd">fn_proforma_a_venta()</span> crea la venta con las mismas líneas; al emitirla la proforma pasa a CONCRETADO y guarda <span class="cd">id_venta</span> ("Comprobante asociado").</div></div>
+<div class="card scroll" style="margin-top:14px"><table class="stack"><thead><tr>
+  <th>Producto<small>detalle_proforma.id_producto</small></th><th>UND.<small>id_unidad_medida</small></th><th>Almacén<small>id_almacen</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio<small>precio_unitario</small></th><th class="n">Importe<small>importe</small></th>
+</tr></thead><tbody id="tpd"></tbody></table></div>
+</div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+<div class="toast" id="toast">Vista previa: nada se guarda.</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=(n,d=2)=>'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const N=(n,d=2)=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=(l,v,c,w)=>`<div class="f${w?' w':''}"><label>${esc(l)}</label><input readonly value="${esc(v)}" aria-label="${esc(l)}"><code>${esc(c)}</code></div>`;
+const toast=()=>{const t=$('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)};
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=toast);
+
+// pestañas principales
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('section[data-s]').forEach(s=>s.hidden=s.dataset.s!==b.dataset.t);
+});
+
+// ventas: [nro, fecha, hora, cliente, venc, total, pendiente, estado, despacho]
+const H11=[['00032085','10:01 PM',139],['00032084','09:29 PM',13.6],['00032083','09:27 PM',20],['00032082','09:26 PM',7.5],['00032081','09:23 PM',48],['00032080','08:16 PM',8.6],['00032079','08:05 PM',6],['00032078','08:04 PM',3.3],['00032077','08:04 PM',1.8],['00032076','08:04 PM',25.2],['00032075','08:02 PM',20],['00032074','08:01 PM',17.6],['00032073','07:56 PM',3.9],['00032072','07:55 PM',14],['00032071','07:54 PM',108],['00032070','07:50 PM',8],['00032069','07:50 PM',4],['00032068','07:46 PM',79.2],['00032067','07:46 PM',20.8],['00032066','07:45 PM',72],['00032065','07:44 PM',2.3],['00032064','07:44 PM',23.9],['00032063','07:42 PM',15],['00032062','07:41 PM',112],['00032061','07:41 PM',23],['00032060','07:40 PM',18],['00032059','07:39 PM',2],['00032058','07:39 PM',286],['00032057','04:45 PM',1.9],['00032056','04:44 PM',5],['00032055','04:43 PM',9.4],['00032054','04:43 PM',5],['00032053','04:42 PM',3.9],['00032052','04:41 PM',13.9],['00032051','11:51 AM',29.4],['00032050','11:50 AM',6],['00032049','11:49 AM',59.2],['00032048','11:47 AM',3.2],['00032047','11:47 AM',12.1],['00032046','11:46 AM',3],['00032045','11:46 AM',4.5],['00032044','11:45 AM',20],['00032043','11:43 AM',9.4],['00032042','11:02 AM',14],['00032041','11:01 AM',13.8],['00032040','11:01 AM',138],['00032039','11:00 AM',31.4],['00032038','10:59 AM',3],['00032037','10:58 AM',168],['00032036','10:56 AM',48.5]];
+const V=[['TK01-00032086','12-12-2026','09:10 AM','CLIENTE','',56,0,'GUARDADA',0,'ejemplo']]
+ .concat(H11.slice(0,12).map(r=>['TK01-'+r[0],'11-12-2026',r[1],'CLIENTE','',r[2],0,'PAGADO',0]))
+ .concat([['TK01-00031908','08-12-2026','03:29 PM','FRANCISCA','',573,573,'PENDIENTE',0],['TK01-00031904','08-12-2026','03:17 PM','RUMAY HUACCHA TOMASA','',1004.5,1004.5,'PENDIENTE',0],['TK01-00031766','05-12-2026','02:45 PM','FRANCISCA','',2431,2431,'PENDIENTE',0],['TK01-00031362','28-11-2026','12:56 PM','LUIS DE LA CRUZ GUARNIZ','',5327,3327,'PENDIENTE',1],['TK01-00031354','28-11-2026','12:24 PM','KEILIN YOSELIN BACA CRUZADO','',368,0.5,'PENDIENTE',0],['TK01-00031122','21-11-2026','04:50 PM','VILLA RODRIGUEZ HILDER JAVIER','',1350,152,'PENDIENTE',0],['TK01-00028465','18-09-2026','02:41 PM','ALVA VILLA','',1920,1500,'PENDIENTE',0],['TK01-00015544','31-01-2026','02:44 PM','LUIS','17-02-2026',3394,800,'PENDIENTE',0],['TK01-00031000','15-11-2026','10:20 AM','CLIENTE','',42,0,'ELIMINADA',0,'ejemplo']]);
+const D={
+ 'TK01-00032085':{sub:117.8,igv:21.2,desc:0,icb:0,pag:139,vend:'',alm:'TIENDA',
+   prod:[['POSTURA CONC NUTRINOR X 50 KG(SACO)','ALMACEN GENERAL',1,112,0],['POLENTA X 50 KG','TIENDA',4,2,0],['MAIZ INTERMEDIO X 50 KG','TIENDA',10,1.9,0]],
+   comp:[['Ticket interno TK01-00032085','Venta interna no sujeta a Detracción o Percepción','Alejandro ventas','11-12-2026',139]],
+   pago:[['001-00035538','11-12-2026 10:01 PM','','Yape','Yape (SOL)',139]]},
+ 'TK01-00031362':{sub:4514.41,igv:812.59,desc:0,icb:0,pag:2000,vend:'',alm:'ALMACEN GENERAL',
+   prod:[['MAIZ INTERMEDIO X 50 KG(SACO)','ALMACEN GENERAL',6,88,0],['MAIZ CHANCADO X 50 KG(SACO)','ALMACEN GENERAL',5,88,0],['CRECIMIENTO BIENGORDITO X 40 KG(SACO)','ALMACEN GENERAL',5,108,0],['ENGORDE BIENGORDITO X 40 KG(SACO)','ALMACEN GENERAL',5,108,0],['CRECIMIENTO PECHUGON X 40 KG(SACO)','ALMACEN GENERAL',5,81,0],['ENGORDE PECHUGON X 40 KG(SACO)','ALMACEN GENERAL',5,80,0],['MAIZ ENTERO X 50 KG(SACO)','ALMACEN GENERAL',10,79,0],['POLENTA X 50 KG(SACO)','ALMACEN GENERAL',2,88,0]],
+   comp:[['Ticket interno TK01-00031362','Venta interna no sujeta a Detracción o Percepción','Cristhian Jaico','28-11-2026',5327]],
+   pago:[['001-00035343','08-12-2026 12:46 PM','Pago por la venta','Efectivo','CAJA GENERAL',2000]]}};
+let sel='TK01-00032085';
+const tagE=e=>`<span class="tag${e==='PENDIENTE'?' aj':''}">${e}</span>`;
+$('kpend').textContent=S(V.filter(v=>v[7]==='PENDIENTE').reduce((a,v)=>a+v[6],0));
+$('flow').innerHTML=[['Stock','Cada línea sale de su almacén','kardex S · origen VENTA'],['Ticket','Se registra el comprobante interno','comprobante_venta'],['Cobro','Ingreso en la cuenta elegida','movimiento_financiero.id_venta'],['Estado','PAGADO si cubre el total, si no PENDIENTE','venta.monto_pagado']].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span><code>${f[2]}</code></div>`).join('');
+
+function lista(){
+  const q=$('q').value.toLowerCase(),fe=$('fe').value,fd=$('fd').value;
+  const r=V.filter(v=>(!q||(v[0]+v[3]).toLowerCase().includes(q))&&(fe?v[7]===fe:v[7]!=='ELIMINADA'||false)&&(fd===''||String(v[8])===fd));
+  $('tl').innerHTML=r.map(v=>`<tr${v[0]===sel?' style="background:var(--soft)"':''}><td data-l="Nro."><a href="#" data-v="${v[0]}">${v[0]}</a>${v[9]?' <small class="note">(ejemplo)</small>':''}</td><td data-l="Fecha">${v[1]} ${v[2]}</td><td data-l="Cliente">${esc(v[3])}</td><td data-l="Vencimiento">${v[4]||'—'}</td><td class="n" data-l="Total">${S(v[5])}</td><td class="n" data-l="Pendiente">${S(v[7]==='ELIMINADA'||v[7]==='GUARDADA'?0:v[6])}</td><td data-l="Estado">${tagE(v[7])}</td></tr>`).join('')||'<tr><td colspan="7" class="note">Sin ventas con ese filtro.</td></tr>';
+  $('tl').querySelectorAll('a[data-v]').forEach(a=>a.onclick=e=>{e.preventDefault();sel=a.dataset.v;lista();detalle();Pop.open('p-venta')});
+}
+['q','fe','fd'].forEach(i=>$(i).oninput=lista);
+
+function detalle(){
+  const v=V.find(x=>x[0]===sel),d=D[sel];
+  $('dh').textContent='Venta '+sel;
+  const pag=d?d.pag:(v[7]==='PAGADO'?v[5]:v[5]-v[6]);
+  $('dinfo').innerHTML=F('Nro. de comprobante',v[0],'venta.numero_comprobante')+F('Cliente',v[3],'venta.id_cliente → cliente')+F('Fecha',v[1]+' '+v[2],'venta.fecha_hora')+F('Estado',v[7],'venta.estado')+F('Vendedor',d&&d.vend||'—','venta.id_empleado → empleado')+F('Comentarios','','venta.comentario');
+  const sub=d?d.sub:+(v[5]/1.18).toFixed(2);
+  $('dtot').innerHTML=F('Subtotal',S(sub),'venta.subtotal')+F('Descuento total','- '+S(d?d.desc:0),'venta.descuento_total')+F('IGV (18%)',S(v[5]-sub),'venta.igv')+F('Impuesto ICBPER',S(d?d.icb:0),'venta.icbper')+F('Total',S(v[5]),'venta.total')+F('Monto pagado',S(v[7]==='GUARDADA'?0:pag),'venta.monto_pagado')+F('Monto restante',S(v[7]==='PENDIENTE'?v[6]:0),'venta.saldo_pendiente');
+  if(d){
+    $('tp').innerHTML=d.prod.map(p=>`<tr><td data-l="Producto">${esc(p[0])} <span class="tag">${p[1]}</span></td><td class="n" data-l="Cantidad">${N(p[2],0)}</td><td class="n" data-l="Precio">${S(p[3])}</td><td class="n" data-l="Dscto">${S(p[4])}</td><td class="n" data-l="Importe">${S(p[2]*p[3]-p[4])}</td></tr>`).join('');
+    $('tc').innerHTML=d.comp.map(c=>`<tr><td data-l="Comprobante">${c[0]}</td><td data-l="Tipo">${c[1]}</td><td data-l="Emitido por">${c[2]}</td><td data-l="Fecha">${c[3]}</td><td class="n" data-l="Total">${S(c[4])}</td></tr>`).join('');
+    $('tg').innerHTML=d.pago.map(g=>`<tr><td data-l="Nro. ingreso">${g[0]}</td><td data-l="Fecha">${g[1]}</td><td data-l="Glosa">${esc(g[2])||'—'}</td><td data-l="Método">${g[3]}</td><td data-l="Banco">${g[4]}</td><td class="n" data-l="Importe">${S(g[5])}</td></tr>`).join('');
+    $('dnote').textContent=sel==='TK01-00031362'?'Se muestran 8 de las 21 líneas. Venta al crédito: pagó S/ 2,000 en efectivo y le quedan S/ 3,327.':'Cada línea guarda su almacén (detalle_venta.id_almacen): la misma venta saca de TIENDA y de ALMACEN GENERAL.';
+  } else {
+    const msg='<tr><td colspan="6" class="note">Detalle copiado solo para TK01-00032085 y TK01-00031362.</td></tr>';
+    $('tp').innerHTML=msg;$('tc').innerHTML=msg;$('tg').innerHTML=msg;$('dnote').textContent='';
+  }
+}
+document.querySelectorAll('#dtabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#dtabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('[data-dp]').forEach(p=>p.hidden=p.dataset.dp!==b.dataset.d);
+});
+
+// nueva venta
+$('fh').innerHTML=F('Tipo de documento','Ticket Interno','venta.id_tipo_comprobante')+F('Moneda','SOL · T.C. 1','venta.id_moneda · tipo_cambio')+F('Almacén','TIENDA','venta.id_almacen')+F('Tipo de operación','Venta interna no sujeta a Detracción o Percepción','venta.id_tipo_operacion_venta')+F('Vendedor','CRISTHIAN JAICO','venta.id_empleado')+F('Nro. Serie','TK01','venta.id_serie (numero lo pone el trigger)');
+$('fc').innerHTML=F('Cliente','LUIS DE LA CRUZ GUARNIZ','venta.id_cliente')+F('Documento','','venta.documento_cliente')+F('Dirección','','venta.direccion_cliente')+F('Fecha de emisión *','2026-12-12','venta.fecha_emision')+F('¿Es venta al crédito?','Sí','venta.es_credito')+F('Rango crédito','Días · 15','venta.tipo_credito · dias_credito → fecha_vencimiento')+F('Descuento global','0.00','venta.descuento_global');
+const FL=[['MAIZ INTERMEDIO X 50 KG(SACO)','ALMACEN GENERAL','IGV (18%)','0.00','SACO',6,88],['POLENTA X 50 KG','TIENDA','IGV (18%)','10 %','KG',10,2],['BOLSA PLÁSTICA','TIENDA','IGV (18%)','0.00','UND',1,0.1]];
+$('tf').innerHTML=FL.map(r=>{const imp=r[5]*r[6]*(r[3].includes('%')?0.9:1);return `<tr><td data-l="Producto">${r[0]}</td><td data-l="Almacén">${r[1]}</td><td data-l="Impuesto">${r[2]}</td><td class="n" data-l="Descuento">${r[3]}</td><td data-l="U.M.">${r[4]}</td><td class="n" data-l="Cantidad">${r[5]}</td><td class="n" data-l="Precio">${S(r[6])}</td><td class="n" data-l="Importe">${S(imp)}</td></tr>`}).join('');
+$('fm').innerHTML=F('Observación','','venta.observacion',1)+F('Guías de remisión','','venta.guias_remision')+F('Guías de remisión transportista','','venta.guias_remision_transportista')+F('Vincular a comprobante','','venta.id_venta_vinculada')+F('Agregar productos por traslado','0000000274','venta.id_movimiento_traslado')+F('Retención / Detracción','Ninguno','venta.retencion_detraccion')+F('Comentario','','venta.comentario',1);
+const tot=528+18+0.1,base=+(tot/1.18).toFixed(2);
+$('ft').innerHTML=F('SubTotal',S(base),'venta.subtotal')+F('Descuento total','- '+S(2),'venta.descuento_total')+F('Impuesto (18%)',S(tot-base),'venta.igv')+F('ICBPER',S(0.5),'venta.icbper (tasa_icbper × bolsas)')+F('Total',S(tot+0.5),'venta.total');
+$('fp').innerHTML=F('Monto de dinero *','546.60','movimiento_financiero.monto')+F('Forma de pago *','Efectivo','movimiento_financiero.id_metodo_pago')+F('Cuenta de banco','CAJA GENERAL','movimiento_financiero.id_cuenta')+F('Fecha de pago *','2026-12-12','movimiento_financiero.fecha')+F('Adjuntar archivo','','movimiento_financiero.archivo_adjunto')+F('Descripción','PAGO POR LA VENTA...','movimiento_financiero.descripcion')+F('Glosa','','movimiento_financiero.glosa');
+
+// proformas
+const PF=[['001-00000013','21-09-2026','RONAL JULIAN ARAUJO BACA',1020,'CONCRETADO'],['001-00000012','20-07-2026','ANABEL',694,'PENDIENTE'],['001-00000011','22-01-2026','ROSA YSABEL SOLES RODRIGUEZ',212,'PENDIENTE'],['001-00000010','07-01-2026','IRMA (VILLA MARINA)',664,'CONCRETADO'],['001-00000009','07-01-2026','RODRIGUEZ ARENAS MERLAN',277,'CONCRETADO'],['001-00000008','07-01-2026','HILARIO',564,'PENDIENTE'],['001-00000007','05-01-2026','KOKY',374,'CONCRETADO']];
+$('tpf').innerHTML=PF.map(p=>`<tr><td data-l="Nro"><a href="#" data-pf="${p[0]}">${p[0]}</a></td><td data-l="Fecha">${p[1]}</td><td data-l="Cliente">${esc(p[2])}</td><td data-l="Teléfono">—</td><td class="n" data-l="Total">${S(p[3])}</td><td data-l="Estado">${tagE(p[4]==='PENDIENTE'?'PENDIENTE':p[4])}</td></tr>`).join('');
+$('pfh').textContent='Proforma 001-00000013';
+$('tpf').querySelectorAll('a[data-pf]').forEach(a=>a.onclick=e=>{e.preventDefault();const n=a.dataset.pf;$('pfh').textContent='Proforma '+n;const x=$('pfx');x.hidden=n==='001-00000013';x.textContent='Vista previa: se muestran los datos de ejemplo de la proforma 001-00000013.';Pop.open('p-pf')});
+$('pfi').innerHTML=F('Cliente','RONAL JULIAN ARAUJO BACA','proforma.id_cliente')+F('Fecha emisión','21-09-2026','proforma.fecha_emision')+F('Fecha expiración','21-10-2026','proforma.fecha_expiracion')+F('Comprobante asociado','TK01-00028625','proforma.id_venta')+F('Estado','Concretado','proforma.estado')+F('Usuario','Cristhian Jaico','proforma.id_usuario')+F('Impresión','A4','proforma.tipo_impresion')+F('IGV incluido','Sí','proforma.igv_incluido')+F('Subtotal / IGV / Total','S/ 864.41 / S/ 155.59 / S/ 1,020.00','proforma.subtotal · igv · total',1);
+const PD=[['CRECIMIENTO CONC LINEA X 50 KG(SACO)',1,100],['MAIZ INTERMEDIO X 50 KG(SACO)',1,87],['MAIZ CHANCADO X 50 KG(SACO)',2,87],['VITAMICYNA X 1 KG X 20 BOLSAS(SACO)',1,85],['CRECIMIENTO PECHUGON X 40 KG(SACO)',1,81],['AVESANA X 20 KG(SACO)',1,80],['ENGORDE PECHUGON X 40 KG(SACO)',1,80],['MAIZ ENTERO X 50 KG(SACO)',1,77],['CRECIMIENTO PICO DORADO X 20 KG(SACO)',1,52],['POSTURA GRANO NUTRINOR X 40 KG(SACO)',1,93],['INICIO PICO DORADO X 20 KG(SACO)',1,59],['ENTRENAMIENTO PICO DORADO X 20 KG(SACO)',1,52]];
+$('tpd').innerHTML=PD.map(p=>`<tr><td data-l="Producto">${p[0]}</td><td data-l="UND.">SKGM</td><td data-l="Almacén">ALMACEN GENERAL</td><td class="n" data-l="Cantidad">${N(p[1],4)}</td><td class="n" data-l="Precio">${S(p[2])}</td><td class="n" data-l="Importe">${S(p[1]*p[2])}</td></tr>`).join('');
+
+// análisis
+function analisis(){
+  const t=H11.reduce((a,r)=>a+r[2],0),r=$('ar').value;
+  $('ak').innerHTML=F('Total ventas',S(t),'total_ventas')+F('Total IGV',S(t-t/1.18),'total_igv')+F('Total ISC',S(0),'total_isc')+F('Total descuento',S(0),'total_descuento')+F('Total reembolso',S(0),'total_reembolso');
+  let rows;
+  if(r==='d'){$('ah').textContent='11-12-2026 por hora';const g={};H11.forEach(x=>{const h=x[1].slice(0,2)+' '+x[1].slice(-2);g[h]=(g[h]||0)+x[2]});rows=Object.entries(g).reverse();}
+  else if(r==='c'){$('ah').textContent='Saldo por cobrar por cliente';const g={};V.filter(v=>v[7]==='PENDIENTE').forEach(v=>g[v[3]]=(g[v[3]]||0)+v[6]);rows=Object.entries(g).sort((a,b)=>b[1]-a[1]);}
+  else {$('ah').textContent='Productos (2 ventas de ejemplo)';rows=[...D['TK01-00032085'].prod,...D['TK01-00031362'].prod].map(p=>[p[0],p[2]*p[3]]).sort((a,b)=>b[1]-a[1]).slice(0,8);}
+  const mx=Math.max(...rows.map(x=>x[1]));
+  $('ab').innerHTML=rows.map(x=>`<div><span>${esc(x[0])}</span><i style="width:${(x[1]/mx*100).toFixed(1)}%"></i><b>${S(x[1])}</b></div>`).join('');
+}
+$('ar').oninput=analisis;
+
+// gestor de precios
+const GP=[['ACEITE DE COCINA',0,2.6667,0,2.6667,6],['ACEITE DE SOYA',0,5.85,0,7.6014,10],['AFRECHO X 40 KG',2104.8,1.2095,0,1.2128,2],['AFRECHO X 40 KG(SACO)',52.62,48.38,null,48.5119,65],['ALCOHOL 70 X 1 LITRO',11,6.18,0,6.18,10],['ALERFLAM X40TAB',0,3,0,3,3.5],['ALLZYME VEGPRO X 1KG',0.9,47.2999,0,47.2999,55],['ALPISTE X 45 KG',65.4833,3.4444,0,3.4688,6],['ALPISTE X 45 KG(SACO)',1.4552,154.998,null,156.0952,200],['AMINOGUT',13.2,39.2,0,39.2,50],['ANTOPLEX GALLOS X 90CAP',26,0.4444,0,0.4443,0.7]];
+function precios(){
+  const mk=$('mk').checked;
+  $('pw').innerHTML=mk?'Markup sobre el coste: <b>Precio = Costo × (1 + %markup)</b> · <span class="cd">precio_sugerido_markup</span>':'Margen sobre el precio: <b>Precio = Costo / (1 − %margen)</b> · <span class="cd">precio_sugerido_margen</span>';
+  $('pscol').textContent=mk?'precio_sugerido_markup':'precio_sugerido_margen';
+  $('tgp').innerHTML=GP.map(g=>{const m=g[3]||0,sug=mk?g[4]*(1+m/100):g[4]/(1-m/100),ma=(g[5]-g[4])/g[5]*100;
+    return `<tr><td data-l="Producto">${g[0]}</td><td class="n" data-l="Stock">${N(g[1])}</td><td class="n" data-l="P. compra">${S(g[2],4)}</td><td class="n" data-l="Margen deseado">${g[3]==null?'—':'% '+N(g[3])}</td><td class="n" data-l="Costo prom.">${S(g[4],4)}</td><td class="n" data-l="P. venta">${S(g[5])}</td><td class="n" data-l="Margen actual">% ${N(ma)}</td><td class="n" data-l="Sugerido">${S(sug)}</td></tr>`}).join('');
+}
+$('mk').oninput=precios;
+
+lista();detalle();analisis();precios();
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>

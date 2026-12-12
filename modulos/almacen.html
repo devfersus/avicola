@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almacén NUTRINOR</title>
+<meta name="claude:search" content="Prototipo navegable del módulo de almacén de un sistema de ventas: entradas, salidas y traslados de productos con su detalle y formulario, almacenes, tomas de inventario con conteo, diferencias e historial, y solicitudes de traslado. Cada campo muestra la columna PostgreSQL a la que corresponde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d5d7db,#2e3135);--acc:#ff4f00;--acc2:light-dark(#c23c00,#ff7a3d);--soft:light-dark(#f4f5f6,#232529);--in:light-dark(#0b7a3b,#4cd187);--out:light-dark(#c0281b,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#f2f2f2;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-weight:600;font-size:18px}header span{color:#a9adb3;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:600}
+h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 20px;font-size:15px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;font:500 16px Geist,sans-serif;color:var(--mut);cursor:pointer;min-height:44px;flex:none}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar input{flex:1 1 220px}
+.bar select{width:auto}
+input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input[readonly]{background:var(--soft)}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:500 15px Geist,sans-serif;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:16px 18px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+th small{display:block;color:var(--acc2);font-size:12px;font-weight:400}
+td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a{color:var(--acc2);cursor:pointer;text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.aj{border-color:var(--acc);color:var(--acc2)}
+.in{color:var(--in)}.out{color:var(--out)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.big{font-size:clamp(30px,4.5vw,42px);font-weight:600;line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px;background:var(--acc)}
+.bars i.e{background:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px;font-weight:600}
+.db{padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px 18px}
+.f.w{grid-column:1/-1}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.f label i{color:var(--acc2);font-style:normal}
+.f small{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.f code,.cd{font-size:13px;color:var(--acc2)}
+.radio{display:flex;gap:16px;align-items:center;min-height:44px}
+.radio label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
+.radio input{width:auto;min-height:auto}
+.err{color:#c0281b;font-size:13px;margin-top:3px}
+.tree li{padding:4px 0}.tree ul{margin:0;padding-left:20px}.tree>ul{padding-left:0;list-style:none}
+.steps{margin:0 0 14px;padding-left:20px}.steps li{padding:4px 0;color:var(--mut)}.steps li.ok{color:var(--ink)}.steps li.ok::marker{color:var(--in)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* === Ventanas emergentes (agregar, editar y detalles) · igual en todos los módulos === */
+dialog.pop{border:0;border-radius:14px;padding:0;margin:auto;background:var(--card);color:var(--ink);width:min(880px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:hidden;box-shadow:0 24px 70px #0007;flex-direction:column}
+dialog.pop[open]{display:flex}
+dialog.pop.lg{width:min(1180px,calc(100vw - 24px))}
+dialog.pop.sm{width:min(600px,calc(100vw - 24px))}
+dialog.pop::backdrop{background:#000a}
+dialog.pop>form{display:contents}
+.pop-h{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-bottom:1px solid var(--line);flex:none;background:var(--card)}
+.pop-h h2{margin:0;font-size:20px;font-weight:600;flex:1;line-height:1.25}
+.pop-h h2 small,.pop-h .cd{font-size:13px;font-weight:400}
+.pop-x{flex:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:400 24px/1 Geist,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pop-x:hover{border-color:var(--acc);color:var(--acc2)}
+.pop-b{padding:20px;overflow:auto;flex:1 1 auto;overscroll-behavior:contain}
+.pop-b>h3:first-child{margin-top:0}
+.pop-f{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);flex:none;background:var(--soft)}
+.pop-f .grow{margin-right:auto}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+body:has(dialog.pop[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){dialog.pop[open]{animation:popIn .16s ease-out}dialog.pop[open]::backdrop{animation:popBg .16s ease-out}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes popBg{from{opacity:0}}
+@media(max-width:600px){dialog.pop,dialog.pop.lg,dialog.pop.sm{width:100vw;max-height:100dvh;height:100dvh;border-radius:0}.pop-b{padding:16px}}
+</style>
+<script>/* Ventanas emergentes: abrir con data-pop="id" o Pop.open(id,'Título'); cerrar con ×, data-close, Esc o clic fuera */
+window.Pop=(()=>{
+ const top=()=>[...document.querySelectorAll('dialog[open]')].pop();
+ const toastHome=()=>{const t=document.getElementById('toast');if(t)(top()||document.body).appendChild(t)};
+ const sm=HTMLDialogElement.prototype.showModal;
+ HTMLDialogElement.prototype.showModal=function(){if(!this.open)sm.call(this);const b=this.querySelector('.pop-b');if(b)b.scrollTop=0;toastHome()};
+ document.addEventListener('close',toastHome,true);
+ let down=null;
+ document.addEventListener('pointerdown',e=>{down=e.target},true);
+ document.addEventListener('click',e=>{
+  const d=e.target;
+  if(d.matches&&d.matches('dialog.pop')&&down===d){d.close();return}
+  const o=d.closest&&d.closest('[data-pop]');if(o){e.preventDefault();open(o.dataset.pop,o.dataset.popTitle);return}
+  const c=d.closest&&d.closest('[data-close]');if(c){const g=c.closest('dialog');if(g)g.close()}
+ });
+ function open(id,title){const d=document.getElementById(id);if(!d)return null;if(title!=null){const h=d.querySelector('.pop-h h2');if(h)h.textContent=title}d.showModal();return d}
+ function close(id){const d=id?document.getElementById(id):top();if(d&&d.open)d.close()}
+ return{open,close};
+})();</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.firstChild?.textContent||'').trim():''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="dot"></div><b>NUTRINOR S.A.C.</b><span>Módulo de almacén · revisión del modelo</span></header>
+<main>
+<h1>Almacén</h1>
+<p class="sub">Datos de ejemplo tomados de tus pantallas. En naranja, la tabla y columna PostgreSQL de cada dato. Nada se guarda.</p>
+<nav role="tablist">
+  <button role="tab" id="t-I" aria-selected="true">Entradas</button>
+  <button role="tab" id="t-S" aria-selected="false">Salidas</button>
+  <button role="tab" id="t-alm" aria-selected="false">Almacén</button>
+  <button role="tab" id="t-T" aria-selected="false">Traslados</button>
+  <button role="tab" id="t-toma" aria-selected="false">Toma de inventario</button>
+  <button role="tab" id="t-sol" aria-selected="false">Solicitud de traslado</button>
+</nav>
+
+<section id="v-mov">
+  <div class="top">
+    <div class="card pad"><div class="note" style="margin:0" id="klabel"></div><div class="big" id="kval"></div><div class="note">Vista <span class="cd">v_movimiento_inventario</span> filtrada por <span class="cd">tipo_movimiento</span> = <b id="ktipo"></b></div></div>
+    <div class="card pad"><h3 id="bh"></h3><div class="bars" id="mbars"></div></div>
+  </div>
+  <div class="bar"><input id="q" placeholder="Buscar por número o motivo" aria-label="Buscar movimiento"><select id="fe" aria-label="Estado"><option value="">Todos los estados</option><option value="1">Aceptado</option><option value="0">Anulado</option></select><button class="btn p" id="b-new"></button></div>
+  <div class="card scroll"><table class="stack"><thead><tr>
+    <th>Nro. de movimiento<small>numero_movimiento</small></th><th>Fecha<small>fecha</small></th><th>Origen<small>id_almacen_origen</small></th><th>Destino<small>id_almacen_destino</small></th><th>Motivo<small>motivo</small></th><th>Estado<small>aceptado</small></th>
+  </tr></thead><tbody id="tm"></tbody></table></div>
+</section>
+
+<section id="v-alm" hidden>
+  <div class="bar"><button class="btn p" data-pop="p-alm">Nuevo almacén</button></div>
+  <div>
+    <div class="card scroll"><table class="stack"><thead><tr><th>Almacén<small>nombre</small></th><th>Ubigeo<small>id_ubigeo</small></th><th>Dirección<small>direccion</small></th><th>Punto de venta<small>mostrar_en_venta</small></th></tr></thead><tbody id="ta"></tbody></table></div>
+  </div>
+  <p class="note">Tabla <span class="cd">almacen</span>, creada en el script de inventario. Ids originales: TIENDA 1, INSUMOS 3, ALMACEN GENERAL 4.</p>
+</section>
+
+<section id="v-toma" hidden>
+  <div class="bar"><select id="selt" aria-label="Toma"></select><button class="btn p" id="b-toma">Nueva toma de inventario</button></div>
+  <div class="cols">
+    <div class="card pad"><h3 id="th"></h3><ol class="steps" id="steps"></ol><div class="grid" id="tinfo"></div></div>
+    <div class="card pad"><h3>Diferencias</h3><div class="bars" id="tbars"></div><div class="note">Vista <span class="cd">v_toma_inventario</span>: productos a ingresar y a disminuir.</div></div>
+  </div>
+  <div class="card scroll" style="margin-top:16px"><table class="stack"><thead><tr>
+    <th>Código de barras<small>producto.codigo_barras</small></th><th>Descripción<small>id_producto</small></th><th>Unidad<small>producto.id_unidad_medida</small></th><th class="n">Cantidad real<small>cantidad_real</small></th><th class="n">En sistema<small>cantidad_sistema</small></th><th class="n">Diferencia<small>diferencia</small></th>
+  </tr></thead><tbody id="tt"></tbody></table></div>
+  <p class="note">Tabla <span class="cd">detalle_toma_inventario</span>. "Realiza el ajuste" llama a <span class="cd">fn_toma_ajustar()</span>: crea un ingreso con los sobrantes y una salida con los faltantes, enlazados por <span class="cd">movimiento_inventario.id_toma_inventario</span>.</p>
+  <h3 style="margin-top:24px">Historial</h3>
+  <div class="card scroll"><table class="stack"><thead><tr><th>Fecha y hora<small>fecha_hora</small></th><th>Usuario<small>id_usuario</small></th><th>Acción<small>accion</small></th><th>Descripción<small>descripcion</small></th></tr></thead><tbody id="thi"></tbody></table></div>
+</section>
+
+<section id="v-sol" hidden>
+  <div class="card pad"><h3>Orden de traslado de productos</h3><div class="grid" id="fs"></div></div>
+  <div class="card scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Producto solicitado<small>id_producto</small></th><th class="n">Stock<small>stock_almacen.cantidad</small></th><th class="n">Cantidad<small>cantidad</small></th><th>Unidades<small>id_unidad_medida</small></th><th>Se pide a<small>id_almacen</small></th></tr></thead><tbody id="ts"></tbody></table></div>
+  <p class="note">Tablas <span class="cd">solicitud_traslado</span> y <span class="cd">detalle_solicitud_traslado</span>. En Negosy no hay solicitudes todavía: estos datos son inventados. El traslado que la atiende guarda <span class="cd">id_solicitud_traslado</span> ("Número de orden").</p>
+</section>
+</main>
+
+<dialog id="p-mdet" class="pop lg"><div class="pop-h"><h2 id="dh"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b">
+  <div class="grid" id="dinfo"></div>
+  <h3 style="margin-top:20px">Productos <small class="cd">detalle_movimiento</small></h3>
+  <div class="card scroll"><table class="stack"><thead id="dth"></thead><tbody id="dtb"></tbody></table></div>
+  <div class="note" id="dtot"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cerrar</button></div></dialog>
+
+<dialog id="p-mnew" class="pop"><div class="pop-h"><h2 id="fh"></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="fm"></div>
+  <div class="note" id="fnote"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Regresar</button><button class="btn" data-toast>Guardar y añadir otro</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-alm" class="pop sm"><div class="pop-h"><h2>Nuevo almacén <small class="cd">almacen</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="fa"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cancelar</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+
+<dialog id="p-toma" class="pop"><div class="pop-h"><h2>Nueva toma de inventario · Datos generales <small class="cd">toma_inventario</small></h2><button type="button" class="pop-x" data-close aria-label="Cerrar">×</button></div><div class="pop-b"><div class="grid" id="ft"></div></div>
+  <div class="pop-f"><button class="btn" data-close>Cancelar</button><button class="btn p" data-toast data-close>Guardar</button></div></dialog>
+<div class="toast" id="toast">Vista previa: nada se guarda.</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=n=>'S/ '+Number(n).toFixed(2);
+const N=(n,d=2)=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AL={1:'TIENDA',3:'INSUMOS',4:'ALMACEN GENERAL'};
+const OPE_E=['AJUSTE POR DIFERENCIA DE INVENTARIO','BONIFICACIÓN','CONSIGNACIÓN RECIBIDA','DEVOLUCIÓN RECIBIDA','DONACIÓN','ENTRADA DE BIENES EN CUSTODIA','ENTRADA DE BIENES EN PRÉSTAMO','ENTRADA DE PRODUCCIÓN','ENTRADA PARA SERVICIO DE PRODUCCIÓN','ENTRADA POR DEVOLUCIÓN DE PRODUCCIÓN','ENTRADA POR IDENTIFICACIÓN ERRONEA','ENTRADA POR TRANSFERENCIA ENTRE ALMACENES','IMPORTACIÓN','MUESTRAS MÉDICAS','REINGRESO DE EXHIBICION'];
+const OPE_S=['AJUSTE POR DIFERENCIA DE INVENTARIO','BONIFICACIÓN','CONSIGNACIÓN ENTREGADA','DESMEDROS','DESTRUCCIÓN','DEVOLUCIÓN ENTREGADA','DONACIÓN','EXPORTACIÓN','GASTOS DE REPRESENTACIÓN','MERMAS','PREMIO','PUBLICIDAD','RETIRO','RETIRO PARA ENTREGA A TRABAJADORES','RETIRO POR CONVENIO COLECTIVO','RETIRO POR SUSTITUCIÓN DE BIEN SINIESTRADO','SALIDA A PRODUCCIÓN','SALIDA DE BIENES EN CUSTODIA','SALIDA DE BIENES EN PRÉSTAMO','SALIDA POR DEVOLUCIÓN AL PROVEEDOR','SALIDA POR EXHIBICION','SALIDA POR IDENTIFICACIÓN ERRONEA','SALIDA POR SERVICIO DE PRODUCCIÓN'];
+const MOT_S=['Vencimiento del producto','Pérdida','Deterioro','Recambio','Ajuste de inventario','Uso interno'];
+// [numero, fecha, origen, destino, motivo, aceptado, lineas[[producto, alm, unidad, cant, precio, antes]] ]
+const M={
+ I:[['0000001061','11-12-2026 08:07 PM',null,1,'devolucion',1,[['ENGORDE BIENGORDITO X 40 KG',1,'KGM',30.5,2.6173,12]]],
+    ['0000001059','11-12-2026 10:27 AM',null,1,'STOCK MARCE',1,[['RICOCAT PATE CACHORRO 180 GR',1,'UND',24,2.54,0],['JERINGAS 1 ml',1,'UND',50,0.125,23]]],
+    ['0000001053','08-12-2026 03:15 PM',null,4,'stock',1,[['CUY REPRODUCTOR x40KG',4,'KGM',120,2.225,0]]],
+    ['0000001049','07-12-2026 09:11 AM',null,4,'postura stock',1,[['POSTURA CONC NUTRINOR X 50 KG',4,'KGM',200,1.9,50]]],
+    ['0000001048','05-12-2026 07:00 PM',null,1,'REAJUSTE PARA SISTEMA VENTA, PRODUCTO PROVISIONAL',0,[['gerinja',1,'UND',10,0.5,0]]],
+    ['0000001031','30-11-2026 03:28 PM',null,4,'INGRESO ENG PECHUGON 30-11',1,[['ENGORDE PECHUGON X 40 KG',4,'KGM',400,2.0188,0]]]],
+ S:[['0000000227','11-12-2026 08:09 PM',null,null,'cambio x devolucion 10/12',1,[['CRECIMIENTO PECHUGON X 40 KG',4,'KGM',40,0,480]]],
+    ['0000000226','03-12-2026 04:28 PM',null,null,'BONIFICACION SACOS LINEA',1,[['CRECIMIENTO CONC LINEA X 50 KG',4,'KGM',50,0,150]]],
+    ['0000000224','30-11-2026 06:24 PM',null,null,'SE LLENO MEDIO SACO DEL TRASLADO DEL SABADO',1,[['MAIZ INTERMEDIO X 50 KG',1,'KGM',25,0,75]]],
+    ['0000000220','28-11-2026 07:28 AM',null,null,'VENTA NO REGISTRADA DETECTADA EN TIENDA',1,[['SUPERCAT DELICIAS POUCH X 85 GR',1,'UND',2,0,46]]]],
+ T:[['0000001342','11-12-2026 12:34 PM',4,1,'tienda',1,[['MAIZ INTERMEDIO X 50 KG',4,'KGM',50,1.68,300]]],
+    ['0000001340','11-12-2026 09:47 AM',1,4,'VENTA REGISTRADA DESDE ALMACÉN Y NO DE TIENDA',1,[['RICOCAN MULTISABORES x15KG',1,'KGM',15,7,15]]],
+    ['0000001339','11-12-2026 09:43 AM',4,1,'TIENDA',1,[['CUY REPRODUCTOR x40KG',4,'KGM',40,2.225,120],['MAIZ ENTERO X 50 KG',4,'KGM',50,1.5,100]]],
+    ['0000001336','09-12-2026 06:29 PM',4,1,'TIENDA',1,[['THOR ADULTO X 25 KG',4,'KGM',25,6.8,50]]]]
+};
+const LAB={I:['Entradas','Nueva entrada','Entrada de productos','Total ingresado','Ingresado por destino'],S:['Salidas','Nueva salida','Salida de productos','Total retirado','Retirado por motivo'],T:['Traslados','Nuevo traslado','Traslado de productos','Total trasladado','Trasladado por ruta']};
+let tipo='I',sel=0;
+const fld=(l,c,inp,o={})=>`<div class="f${o.w?' w':''}"><label>${l}${o.r?' <i>*</i>':''}</label>${inp}<code>${c}</code>${o.s?`<small>${o.s}</small>`:''}</div>`;
+const opt=(a,v)=>a.map((x,i)=>`<option${i==v?' selected':''}>${esc(x)}</option>`).join('');
+const almSel=v=>`<select>${Object.entries(AL).map(([k,n])=>`<option${k==v?' selected':''}>${n}</option>`).join('')}</select>`;
+
+function tot(m){return m[6].reduce((a,l)=>a+l[3]*l[4],0)}
+function mov(){
+  const L=LAB[tipo],rows=M[tipo];
+  $('klabel').textContent=L[3]+' (S/)';$('kval').textContent=S(rows.filter(m=>m[5]).reduce((a,m)=>a+tot(m),0));$('ktipo').textContent=`'${tipo}'`;
+  $('bh').textContent=L[4];
+  const g={};rows.filter(m=>m[5]).forEach(m=>{const k=tipo=='I'?AL[m[3]]:tipo=='T'?AL[m[2]]+' → '+AL[m[3]]:m[4].slice(0,22);g[k]=(g[k]||0)+m[6].reduce((a,l)=>a+l[3],0)});
+  const mx=Math.max(1,...Object.values(g));
+  $('mbars').innerHTML=Object.entries(g).map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${v/mx*100}%"></i><b>${N(v)}</b></div>`).join('');
+  $('b-new').textContent=L[1];
+  const q=$('q').value.toLowerCase(),fe=$('fe').value;
+  $('tm').innerHTML=rows.map((m,i)=>[m,i]).filter(([m])=>(m[0]+m[4]).toLowerCase().includes(q)&&(fe===''||String(m[5])==fe)).map(([m,i])=>`<tr><td><a data-i="${i}">${m[0]}</a></td><td>${m[1]}</td><td>${m[2]?AL[m[2]]:'-'}</td><td>${m[3]?AL[m[3]]:'-'}</td><td>${esc(m[4])}</td><td><span class="tag ${m[5]?'':'aj'}">${m[5]?'Aceptado':'Anulado'}</span></td></tr>`).join('')||'<tr><td colspan="6">Sin resultados</td></tr>';
+  document.querySelectorAll('[data-i]').forEach(a=>a.onclick=()=>{sel=+a.dataset.i;det();Pop.open('p-mdet')});
+  det();form();
+}
+function det(){
+  const m=M[tipo][sel],L=LAB[tipo];
+  $('dh').textContent=L[2]+' '+m[0];
+  const info=[['Tipo movimiento','tipo_movimiento',L[2]],['Nro. de movimiento','numero_movimiento',m[0]],['Fecha','fecha',m[1]],['Encargado','id_usuario','Maricarmen Jaico Cruz'],['Motivo','motivo',m[4]]];
+  if(tipo=='I')info.push(['Motivo de la entrada','id_motivo_movimiento','Ajuste de inventario'],['Tipo de entrada','id_tipo_operacion','AJUSTE POR DIFERENCIA DE INVENTARIO']);
+  if(tipo=='S')info.push(['Motivo de la salida','id_motivo_movimiento','Vencimiento del producto'],['Tipo de salida','id_tipo_operacion','AJUSTE POR DIFERENCIA DE INVENTARIO']);
+  if(tipo=='T')info.push(['N° de orden','id_solicitud_traslado','—'],['Origen','id_almacen_origen',AL[m[2]]],['Destino','id_almacen_destino',AL[m[3]]]);
+  info.push(['Archivo','archivo','No adjuntado'],['Estado','aceptado · fecha_anulacion',m[5]?'Aceptado':'Anulado'],['Total de productos','SUM(detalle_movimiento.cantidad)',N(m[6].reduce((a,l)=>a+l[3],0))]);
+  $('dinfo').innerHTML=info.map(i=>`<div class="f"><label>${i[0]}</label><div>${esc(i[2])}</div><code>${i[1]}</code></div>`).join('');
+  if(tipo=='S'){
+    $('dth').innerHTML='<tr><th>Producto<small>id_producto</small></th><th>Ubicación<small>id_almacen</small></th><th class="n">Stock antiguo<small>stock_anterior</small></th><th class="n">Retirado<small>cantidad</small></th><th class="n">Disponibles<small>stock_nuevo</small></th></tr>';
+    $('dtb').innerHTML=m[6].map(l=>`<tr><td>${esc(l[0])}</td><td>${AL[l[1]]}</td><td class="n">${N(l[5],4)}</td><td class="n out">${N(l[3],4)}</td><td class="n">${N(l[5]-l[3],4)}</td></tr>`).join('');
+    $('dtot').innerHTML='Cada línea inserta una salida en <span class="cd">kardex</span>; el trigger descuenta <span class="cd">stock_almacen</span>.';
+  }else{
+    $('dth').innerHTML=`<tr><th>Producto<small>id_producto</small></th><th>${tipo=='I'?'Destino':'Origen'}<small>id_almacen</small></th><th>Unidad<small>id_unidad_medida</small></th><th class="n">Cantidad<small>cantidad</small></th><th class="n">Precio<small>precio_compra</small></th><th class="n">Importe<small>importe</small></th></tr>`;
+    $('dtb').innerHTML=m[6].map(l=>`<tr><td>${esc(l[0])}</td><td>${AL[l[1]]}</td><td>${l[2]}</td><td class="n">${N(l[3],4)}</td><td class="n">${S(l[4])}</td><td class="n">${N(l[3]*l[4])}</td></tr>`).join('');
+    $('dtot').innerHTML=`Subtotal <b>${S(tot(m))}</b> · IGV (18%) <b>S/ 0.00</b> · Total <b>${S(tot(m))}</b>. `+(tipo=='T'?'Cada línea genera una salida en origen y una entrada en destino en <span class="cd">kardex</span>.':'Cada línea inserta una entrada en <span class="cd">kardex</span> con su costo; el trigger recalcula el precio promedio.');
+  }
+}
+function form(){
+  $('fh').textContent=LAB[tipo][1];
+  const f={
+   I:[fld('Tipo de entrada','id_tipo_operacion → tipo_operacion',`<select>${opt(OPE_E,0)}</select>`,{r:1,s:'Tabla 12 SUNAT (tipo_operacion.codigo_sunat).'}),
+      fld('Motivo de la entrada','id_motivo_movimiento','<select><option>Ajuste de inventario</option></select>',{s:'Con "+" se agrega a motivo_movimiento.'}),
+      fld('Ubicación','id_almacen_destino',almSel(1)),
+      fld('Moneda','id_moneda','<select><option>SOL</option></select>'),
+      fld('Tasa de cambio','tipo_cambio','<input value="1" inputmode="decimal">'),
+      fld('Cambiar el precio de compra','cambiar_precio_compra','<div class="radio"><label><input type="checkbox"> Sí</label></div>'),
+      fld('Motivo','motivo','<textarea></textarea>',{r:1,w:1}),
+      fld('Adjuntar archivo','archivo','<input type="file">')],
+   S:[fld('Motivo de la salida','id_motivo_movimiento',`<select>${opt(MOT_S,0)}</select>`,{r:1}),
+      fld('Tipo de salida','id_tipo_operacion → tipo_operacion',`<select>${opt(OPE_S,0)}</select>`,{r:1,s:'Tabla 12 SUNAT.'}),
+      fld('Motivo','motivo','<textarea></textarea>',{r:1,w:1}),
+      fld('Adjuntar archivo','archivo','<input type="file">')],
+   T:[fld('Número de orden','id_solicitud_traslado','<input>',{s:'Enlaza con la solicitud de traslado.'}),
+      fld('Tipo de traslado','(fijo)','<select><option>Por almacenes</option></select>'),
+      fld('Almacén de origen','id_almacen_origen',almSel(1)),
+      fld('Almacén destino','id_almacen_destino',almSel(3),{s:'Debe ser distinto del origen.'}),
+      fld('Cambiar precio de compra','cambiar_precio_compra','<div class="radio"><label><input type="checkbox"> Sí</label></div>'),
+      fld('Cambiar precio de venta','cambiar_precio_venta','<div class="radio"><label><input type="checkbox"> Sí</label></div>',{s:'Guarda en producto_precio_almacen del destino.'}),
+      fld('Motivo','motivo','<textarea></textarea>',{r:1,w:1})]
+  }[tipo];
+  $('fm').innerHTML=f.join('');
+  $('fnote').innerHTML={I:'Columnas de la lista de productos: Producto, Stock actual (<span class="cd">stock_anterior</span>), U.M. (<span class="cd">id_unidad_medida</span>), Vol. (<span class="cd">volumen_m3</span>), Peso (<span class="cd">peso_kg</span>), Cantidad, Precio compra, Vencimiento y Lote (<span class="cd">id_producto_lote</span>), Importe, Nuevo stock (<span class="cd">stock_nuevo</span>).',
+   S:'Columnas: Producto, Ubicación (<span class="cd">id_almacen</span>), U.M., Volumen, Peso, Lote, Stock actual, Retirar (<span class="cd">cantidad</span>), Restante (<span class="cd">stock_nuevo</span>).',
+   T:'Columnas: Producto, Máx. disponible (<span class="cd">stock_anterior</span>), Cantidad, Lote, Precio de compra, Precio de venta (<span class="cd">precio_venta</span>), Destino.'}[tipo];
+}
+$('q').oninput=mov;$('fe').onchange=mov;
+
+// tabs
+const tabs=['I','S','alm','T','toma','sol'];
+function go(t){tabs.forEach(x=>$('t-'+x).setAttribute('aria-selected',x==t));
+  const isMov='IST'.includes(t)&&t.length==1;$('v-mov').hidden=!isMov;$('v-alm').hidden=t!='alm';$('v-toma').hidden=t!='toma';$('v-sol').hidden=t!='sol';
+  if(isMov){tipo=t;sel=0;$('q').value='';mov()}try{localStorage.setItem('alm-tab',t)}catch(e){}}
+tabs.forEach(t=>$('t-'+t).onclick=()=>go(t));
+const toast=()=>{const t=$('toast');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)};
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=toast);$('b-new').onclick=()=>Pop.open('p-mnew');$('b-toma').onclick=()=>Pop.open('p-toma');
+
+// almacenes
+$('ta').innerHTML=[['ALMACEN GENERAL','-','',1],['INSUMOS','-','',0],['TIENDA','-','',1]].map(a=>`<tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td>${a[3]?'Sí':'No'}</td></tr>`).join('');
+$('fa').innerHTML=[fld('Nombre','nombre','<input>',{r:1,s:'Único.'}),fld('Dirección','direccion','<input>'),fld('Ubigeo','id_ubigeo → ubigeo','<input placeholder="Buscar ubigeo">'),fld('Mostrar en punto de venta','mostrar_en_venta','<div class="radio"><label><input type="checkbox" checked> Sí</label></div>')].join('');
+
+// tomas
+const TOMAS=[['001-00000063','07-11-2026',3,'','AJUSTADO',[['7758973004954','ACEITE DE COCINA','KGM',0,2.6],['7758973004978','AMINOGUT','KGM',13.2,14.21],['7758973007726','AVELUZ X 20 KG','KGM',14.5,12.31],['7758973004992','CALCIO FINO X 50 KG','KGM',1176.3,431.5],['7758973005012','COLINA X 25 KG','KGM',18.5,10.45],['7758973005029','LISINA X 25 KG','KGM',21.1,44.07],['7758973005050','PHOSBIC X 25 KG','KGM',147.5,0.8],['7758973005111','SAL X 50 KG','KGM',41.9,31.08],['7758973008402','BUTIPHORCE X 25 KG','KGM',24.5,24.6]]],
+ ['001-00000052','28-04-2026',1,'revisar stock','AJUSTADO',[['7758973008631','Pico real x 1 kg','UND',18,20],['7758973008521','JERINGAS 1 ml','UND',25,23]]],
+ ['001-00000064','(nueva)',1,'conteo semanal','CONTEO',[['7758973008631','Pico real x 1 kg','UND',null,20],['7758973008589','SUPERCAT DELICIAS POUCH X 85 GR','UND',40,44]]]];
+$('selt').innerHTML=TOMAS.map((t,i)=>`<option value="${i}">${t[0]} · ${AL[t[2]]} · ${t[4]}</option>`).join('');
+const ST=[['Comienza el conteo','CONTEO'],['Procesa las diferencias','PROCESADO'],['Realiza el ajuste','AJUSTADO']];
+function toma(){
+  const t=TOMAS[$('selt').value];const k=['CONTEO','PROCESADO','AJUSTADO'].indexOf(t[4]);
+  $('th').textContent=AL[t[2]]+' / '+t[0];
+  $('steps').innerHTML=ST.map((s,i)=>`<li class="${i<=k?'ok':''}">${s[0]} <span class="cd">estado = '${s[1]}'</span></li>`).join('');
+  $('tinfo').innerHTML=[['Nro. de comprobante','numero_comprobante',t[0]],['Fecha ingreso','fecha',t[1]],['Almacén','id_almacen',AL[t[2]]],['Observación','observacion',t[3]||'—']].map(i=>`<div class="f"><label>${i[0]}</label><div>${esc(i[2])}</div><code>${i[1]}</code></div>`).join('');
+  const d=t[5].filter(r=>r[3]!=null).map(r=>r[3]-r[4]);
+  const up=d.filter(x=>x>0).length,dn=d.filter(x=>x<0).length,mx=Math.max(1,up,dn);
+  $('tbars').innerHTML=`<div><span>A ingresar</span><i style="width:${up/mx*100}%"></i><b>${up}</b></div><div><span>A disminuir</span><i class="e" style="width:${dn/mx*100}%"></i><b>${dn}</b></div><div><span>Sin contar</span><i class="e" style="width:${t[5].filter(r=>r[3]==null).length/mx*100}%"></i><b>${t[5].filter(r=>r[3]==null).length}</b></div>`;
+  $('tt').innerHTML=t[5].map(r=>{const df=r[3]==null?null:r[3]-r[4];return `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${r[2]}</td><td class="n">${r[3]==null?'—':N(r[3])}</td><td class="n">${N(r[4])}</td><td class="n ${df>0?'in':df<0?'out':''}">${df==null?'—':(df>0?'+':'')+N(df)}</td></tr>`}).join('');
+  const h=t[4]=='AJUSTADO'?['CREAR','INICIAR','ACTUALIZAR','PROCESAR','AJUSTAR']:['CREAR','INICIAR'];
+  const desc={CREAR:'ha creado la toma',INICIAR:'ha iniciado la toma',ACTUALIZAR:'ha actualizado el conteo de la toma',PROCESAR:'ha procesado las diferencias de la toma',AJUSTAR:'ha realizado el ajuste de la toma'};
+  $('thi').innerHTML=h.map((a,i)=>`<tr><td>${t[1]} ${i<2?'09:01 AM':'08:20 PM'}</td><td>Cristhian Jaico</td><td><span class="tag">${a}</span></td><td>El usuario ${desc[a]} de inventario ${t[0]}</td></tr>`).reverse().join('');
+}
+$('selt').onchange=toma;toma();
+$('ft').innerHTML=[fld('Fecha de toma de inventario','fecha','<input type="date">',{r:1}),fld('Almacén','id_almacen',almSel(1),{r:1,s:'Paso 2: solo productos con controla_stock.'}),fld('Motivo de toma de inventario','observacion','<textarea></textarea>',{w:1}),fld('Permitir procesar y ajustar productos durante el conteo','tiene_cierre_parcial','<div class="radio"><label><input type="checkbox"> Sí</label></div>',{w:1,s:'Cada producto ajustado sale de la toma (detalle_toma_inventario.ajustado).'})].join('');
+
+// solicitud
+$('fs').innerHTML=[fld('Número de orden','numero_orden','<input placeholder="Se genera solo">'),fld('Tipo de solicitud','tipo_solicitud','<select><option>Por almacenes</option></select>'),fld('Almacén a solicitar','id_almacen_solicitante',almSel(1)),fld('Empleado','id_empleado → empleado','<select><option>Seleccione un empleado</option><option>MARICARMEN JAICO</option><option>CRISTHIAN JAICO</option><option>LUIS RAMOS VICTORIO</option></select>'),fld('Motivo','motivo','<textarea>Reposición de alimento para la tienda</textarea>',{r:1,w:1}),fld('Estado','estado','<select><option>PENDIENTE</option><option>ATENDIDA</option><option>ANULADA</option></select>')].join('');
+$('ts').innerHTML=[['MAIZ INTERMEDIO X 50 KG',150,100,'KILOS',4],['CUY REPRODUCTOR x40KG',80,40,'KILOS',4],['JERINGAS 1 ml',0,1,'CAJA',3]].map(r=>`<tr><td>${r[0]}</td><td class="n">${N(r[1])}</td><td class="n">${N(r[2])}</td><td>${r[3]}</td><td>${AL[r[4]]}</td></tr>`).join('');
+
+let t0='I';try{t0=localStorage.getItem('alm-tab')||t0}catch(e){}
+go(tabs.includes(t0)?t0:'I');
+}
+</script>
+<script>(()=>{const go=()=>{const m=decodeURIComponent((location.hash.match(/tab=([^&]+)/)||[])[1]||"");if(!m)return;const b=[...document.querySelectorAll("[role=tab]")].find(x=>x.textContent.trim()===m);if(b&&b.getAttribute("aria-selected")!=="true")b.click();};addEventListener("hashchange",go);addEventListener("load",()=>setTimeout(go,60));})();</script>
+</body>
+</html>
